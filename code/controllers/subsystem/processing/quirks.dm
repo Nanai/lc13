@@ -22,7 +22,7 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 
 	quirk_blacklist = list(list("Blind","Nearsighted"), \
 							list("Jolly","Depression","Apathetic","Hypersensitive"), \
-							list("Ageusia","Vegetarian","Deviant Tastes"), \
+							list("Vegetarian","Deviant Tastes"), \
 							list("Ananas Affinity","Ananas Aversion"), \
 							list("Alcohol Tolerance","Light Drinker"), \
 							// Tegustation Prosthetic limbs edit: Cant powergame free negative quirk points
@@ -34,6 +34,8 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 							list("Clown Fan","Mime Fan"), \
 							list("Bad Touch", "Friendly"), \
 							list("Extrovert", "Introvert"), \
+							list("Brawler", "Nerd", "This Is This, And That Is That", "Genki"), \
+							list("Ready for a Fight", "Staying in my Lane"), \
 							//special stuff starts here
 							list("Challenge: No Guns", "Challenge: No Attacking"), \
 							list("Minor RED Damage Weakness", "Major RED Damage Weakness", "Fatal RED Damage Weakness"), \

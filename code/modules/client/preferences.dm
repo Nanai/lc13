@@ -1255,8 +1255,39 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 			.++
 
 /datum/preferences/proc/validate_quirks()
-	if(GetQuirkBalance() < 0)
-		all_quirks = list()
+	var/list/removed = list()
+	var/list/accepted = list()
+	for(var/quirk in all_quirks)
+		if(!istext(quirk) || !SSquirks.quirks[quirk])
+			removed += istext(quirk) ? quirk : "invalid entry"
+			continue
+		if(quirk in accepted)
+			removed += quirk
+			continue
+		var/conflict = FALSE
+		for(var/list/group as anything in SSquirks.quirk_blacklist)
+			if(!(quirk in group))
+				continue
+			for(var/selected in accepted)
+				if(selected in group)
+					conflict = TRUE
+					break
+			if(conflict)
+				break
+		if(conflict)
+			removed += quirk
+			continue
+		accepted += quirk
+	all_quirks = accepted
+
+	for(var/i = length(all_quirks), i >= 1, i--)
+		if(GetQuirkBalance() >= 0 && GetPositiveQuirkCount() <= MAX_QUIRKS)
+			break
+		var/quirk = all_quirks[i]
+		if(SSquirks.quirk_points[quirk] > 0)
+			removed += quirk
+			all_quirks.Cut(i, i + 1)
+	return removed
 
 /datum/preferences/Topic(href, href_list, hsrc) //yeah, gotta do this I guess..
 	. = ..()

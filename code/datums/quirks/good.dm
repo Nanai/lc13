@@ -4,7 +4,7 @@
 /datum/quirk/resistant
 	name = "Damage Resistant"
 	desc = "You take 5% less damage from all sources."
-	value = 6
+	value = 4
 	gain_text = "<span class='notice'>You feel a little tougher than before.</span>"
 	medical_record_text = "Patient has an unnatural endurance and resistance to injuries."
 	hardcore_value = -12
@@ -19,7 +19,7 @@
 /datum/quirk/skilled
 	name = "Prepared for Anything"
 	desc = "You start with an additional 5 Attribute points in every Stat."
-	value = 8
+	value = 2
 	gain_text = "<span class='notice'>You're ready to take on everything the City throws at you!</span>"
 	medical_record_text = "Patient demonstrates a capacity for tenacity and grit."
 	hardcore_value = -16
@@ -126,7 +126,7 @@
 /datum/quirk/selfaware
 	name = "Self-Aware"
 	desc = "You know your body well, and can accurately assess the extent of your wounds."
-	value = 4
+	value = 1
 	mob_trait = TRAIT_SELF_AWARE
 	medical_record_text = "Patient demonstrates an uncanny knack for self-diagnosis."
 
@@ -140,7 +140,7 @@
 /datum/quirk/voracious
 	name = "Voracious"
 	desc = "Nothing gets between you and your food. You eat faster and can binge on junk food! Being fat suits you just fine."
-	value = 1
+	value = 0
 	mob_trait = TRAIT_VORACIOUS
 	gain_text = "<span class='notice'>You feel HONGRY.</span>"
 	lose_text = "<span class='danger'>You no longer feel HONGRY.</span>"
@@ -148,7 +148,7 @@
 /datum/quirk/nerd
 	name = "Nerd"
 	desc = "You take 5% less WHITE damage, but take 10% more RED damage. You spend all your free time playing niche video games and reading Korean light novels."
-	value = 1
+	value = 0
 	gain_text = "<span class='notice'>You feel nervous about touching grass.</span>"
 	medical_record_text = "Patient displays severe socially avoidant behaviours."
 
@@ -160,7 +160,7 @@
 /datum/quirk/brawler
 	name = "Brawler"
 	desc = "You take 5% less RED damage, but take 10% more WHITE damage. Instead of getting an education, you chose to train and become the best Fixer in the City."
-	value = 1
+	value = 0
 	gain_text = "<span class='notice'>Time to chew ass and kick bubblegum.</span>"
 	medical_record_text = "Patient is more physically fit than the average person."
 
@@ -168,15 +168,6 @@
 	var/mob/living/carbon/human/H = quirk_holder
 	H.physiology.red_mod -= 0.05
 	H.physiology.white_mod += 0.1
-
-/datum/quirk/no_taste
-	name = "Ageusia"
-	desc = "You can't taste anything! Toxic food will still poison you."
-	value = 1
-	mob_trait = TRAIT_AGEUSIA
-	gain_text = "<span class='notice'>You can't taste anything!</span>"
-	lose_text = "<span class='notice'>You can taste again!</span>"
-	medical_record_text = "Patient suffers from ageusia and is incapable of tasting food or reagents."
 
 /datum/quirk/fan_clown
 	name = "Clown Fan"

@@ -165,7 +165,7 @@
 /datum/quirk/guns
 	name = "Challenge: No Guns"
 	desc = "You refuse to use ranged weaponry such as guns. You know better than going into debt from replacing all those bullets."
-	value = -1
+	value = -2
 	mob_trait = TRAIT_NOGUNS
 	gain_text = "<span class='danger'>You can't bring yourself to use ranged weapons!</span>"
 	medical_record_text = "Patient vehemently refuses to use guns due to \"financial concerns\"."
@@ -174,7 +174,7 @@
 /datum/quirk/healing
 	name = "Challenge: No Medipens"
 	desc = "You are unable to be healed by chemicals reagents used in medipens and sleepers."
-	value = -1
+	value = -2
 	mob_trait = TRAIT_HEALING
 	gain_text = "<span class='danger'>You didn't feel anything when taking those pills...</span>"
 	medical_record_text = "Patient is unable to metabolize common medicines."
@@ -183,7 +183,7 @@
 /datum/quirk/nonviolent //Renamed pacifist trait
 	name = "Challenge: No Attacking"
 	desc = "You are unable to inflict violence against Abnormalities or people. This is a horrible idea."
-	value = -2
+	value = -6
 	mob_trait = TRAIT_PACIFISM
 	gain_text = "<span class='danger'>You feel repulsed by the thought of violence!</span>"
 	lose_text = "<span class='notice'>You think you can defend yourself again, thank god.</span>"
@@ -235,7 +235,7 @@
 /datum/quirk/brainproblems
 	name = "Brain Tumor"
 	desc = "You have a little friend in your brain that is slowly destroying it. Better bring some mannitol!"
-	value = -4
+	value = -6
 	gain_text = "<span class='danger'>You feel smooth.</span>"
 	lose_text = "<span class='notice'>You feel wrinkled again.</span>"
 	medical_record_text = "Patient has a tumor in their brain that is slowly driving them to brain death."
@@ -280,17 +280,6 @@
 	if(brain_loss < 175 && !(safety_warning))
 		safety_warning = TRUE
 
-/datum/quirk/deafness
-	name = "Deaf"
-	desc = "You are incurably deaf."
-	value = -3 //Can't hear melts occur so it is kinda important
-	mob_trait = TRAIT_DEAF
-	gain_text = "<span class='danger'>You can't hear anything.</span>"
-	lose_text = "<span class='notice'>You're able to hear again!</span>"
-	medical_record_text = "Patient's cochlear nerve is incurably damaged."
-	hardcore_value = 6
-
-
 /datum/quirk/heavy_sleeper
 	name = "Heavy Sleeper"
 	desc = "You sleep like a rock! Whenever you're put to sleep or knocked unconscious, you take a little bit longer to wake up."
@@ -322,7 +311,7 @@
 /datum/quirk/paraplegic
 	name = "Paraplegic"
 	desc = "Your legs do not function. Nothing will ever fix this. But hey, free wheelchair!"
-	value = -4
+	value = -10
 	human_only = TRUE
 	gain_text = null // Handled by trauma.
 	lose_text = null
@@ -361,7 +350,7 @@
 /datum/quirk/prosthetic_limb
 	name = "Prosthetic Limb"
 	desc = "An accident caused you to lose one of your limbs. Because of this, you now have a random prosthetic!"
-	value = -2
+	value = -4
 	var/slot_string = "limb"
 	medical_record_text = "During physical examination, patient was found to have a prosthetic limb."
 	hardcore_value = 3

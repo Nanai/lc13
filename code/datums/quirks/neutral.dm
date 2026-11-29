@@ -100,7 +100,7 @@
 /datum/quirk/nearsighted //t. errorage
 	name = "Nearsighted"
 	desc = "You are nearsighted without prescription glasses, but spawn with a pair."
-	value = 0
+	value = -1
 	gain_text = "<span class='danger'>Things far away from you start looking blurry.</span>"
 	lose_text = "<span class='notice'>You start seeing faraway things normally again.</span>"
 	medical_record_text = "Patient requires prescription glasses in order to counteract nearsightedness."
@@ -117,7 +117,7 @@
 /datum/quirk/pushover
 	name = "Pushover"
 	desc = "Your first instinct is always to let people push you around. Resisting out of grabs will take conscious effort."
-	value = 0
+	value = -1
 	mob_trait = TRAIT_GRABWEAKNESS
 	gain_text = "<span class='danger'>You feel like a pushover.</span>"
 	lose_text = "<span class='notice'>You feel like standing up for yourself.</span>"
@@ -135,7 +135,7 @@
 /datum/quirk/light_drinker
 	name = "Light Drinker"
 	desc = "You just can't handle your drinks and get drunk very quickly."
-	value = 0
+	value = -1
 	mob_trait = TRAIT_LIGHT_DRINKER
 	gain_text = "<span class='notice'>Just the thought of drinking alcohol makes your head spin.</span>"
 	lose_text = "<span class='danger'>You're no longer severely affected by alcohol.</span>"
@@ -525,3 +525,43 @@
 	mob_trait = TRAIT_PROSOPAGNOSIA
 	medical_record_text = "Patient suffers from prosopagnosia and cannot recognize faces."
 	hardcore_value = 2
+
+/datum/quirk/this_is_this
+	name = "This Is This, And That Is That"
+	desc = "You know how to keep to your lane, but imminent mortality is such an issue. You take 5% less BLACK damage and 10% more PALE damage."
+	value = 0
+
+/datum/quirk/this_is_this/on_spawn()
+	var/mob/living/carbon/human/H = quirk_holder
+	H.physiology.black_mod -= 0.05
+	H.physiology.pale_mod += 0.1
+
+/datum/quirk/genki
+	name = "Genki"
+	desc = "You're a bit of a pastel fan, you know? You'd self identify as an optimist, even in the face of looming death. You take 5% less PALE damage and 10% more BLACK damage."
+	value = 0
+
+/datum/quirk/genki/on_spawn()
+	var/mob/living/carbon/human/H = quirk_holder
+	H.physiology.pale_mod -= 0.05
+	H.physiology.black_mod += 0.1
+
+/datum/quirk/ready_for_a_fight
+	name = "Ready for a Fight"
+	desc = "Woah! A job that hires evenly to fight and hold onto the power of crazy extradimensional beings?! You're stoked! Not for paperwork, though... +5 Power modifier, -5 Work modifier."
+	value = 0
+
+/datum/quirk/ready_for_a_fight/on_spawn()
+	var/mob/living/carbon/human/H = quirk_holder
+	H.adjust_attribute_bonus(JUSTICE_ATTRIBUTE, 5)
+	H.adjust_attribute_bonus(TEMPERANCE_ATTRIBUTE, -5)
+
+/datum/quirk/staying_in_my_lane
+	name = "Staying in my Lane"
+	desc = "You've worked hard to get a corp job and a possible Nest placement, thank you. You're not really eager to lose your head, but your head is in the game. +5 Work modifier, -5 Power modifier."
+	value = 0
+
+/datum/quirk/staying_in_my_lane/on_spawn()
+	var/mob/living/carbon/human/H = quirk_holder
+	H.adjust_attribute_bonus(TEMPERANCE_ATTRIBUTE, 5)
+	H.adjust_attribute_bonus(JUSTICE_ATTRIBUTE, -5)

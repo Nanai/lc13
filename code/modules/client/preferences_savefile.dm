@@ -569,7 +569,11 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 			job_preferences -= j
 
 	all_quirks = SANITIZE_LIST(all_quirks)
-	validate_quirks()
+	var/list/removed_quirks = validate_quirks()
+	if(length(removed_quirks))
+		if(!save_character())
+			to_chat(parent, span_warning("Your updated quirk selection could not be saved."))
+		to_chat(parent, span_warning("Your quirk selection was adjusted: [html_encode(removed_quirks.Join(", "))]. Please review your quirks."))
 
 	return TRUE
 
