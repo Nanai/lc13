@@ -1,5 +1,4 @@
-//traits with no real impact that can be taken freely
-//MAKE SURE THESE DO NOT MAJORLY IMPACT GAMEPLAY. those should be positive or negative traits.
+// Zero-cost quirks
 
 /datum/quirk/family_heirloom // re-naming the quirk in the code causes a lot of problems, so leaving it as-is
 	name = "Plushie Lover"
@@ -97,32 +96,6 @@
 	H.equip_in_one_of_slots(lipstick, slots, FALSE)
 // Special quirks end
 
-/datum/quirk/nearsighted //t. errorage
-	name = "Nearsighted"
-	desc = "You are nearsighted without prescription glasses, but spawn with a pair."
-	value = -1
-	gain_text = "<span class='danger'>Things far away from you start looking blurry.</span>"
-	lose_text = "<span class='notice'>You start seeing faraway things normally again.</span>"
-	medical_record_text = "Patient requires prescription glasses in order to counteract nearsightedness."
-
-/datum/quirk/nearsighted/add()
-	quirk_holder.become_nearsighted(ROUNDSTART_TRAIT)
-
-/datum/quirk/nearsighted/on_spawn()
-	var/mob/living/carbon/human/H = quirk_holder
-	var/obj/item/clothing/glasses/regular/glasses = new(get_turf(H))
-	if(!H.equip_to_slot_if_possible(glasses, ITEM_SLOT_EYES, bypass_equip_delay_self = TRUE))
-		H.put_in_hands(glasses)
-
-/datum/quirk/pushover
-	name = "Pushover"
-	desc = "Your first instinct is always to let people push you around. Resisting out of grabs will take conscious effort."
-	value = -1
-	mob_trait = TRAIT_GRABWEAKNESS
-	gain_text = "<span class='danger'>You feel like a pushover.</span>"
-	lose_text = "<span class='notice'>You feel like standing up for yourself.</span>"
-	medical_record_text = "Patient presents a notably unassertive personality and is easy to manipulate."
-
 /datum/quirk/empath
 	name = "Empath"
 	desc = "Whether it's a sixth sense or careful study of body language, it only takes you a quick glance at someone to understand how they feel."
@@ -131,16 +104,6 @@
 	gain_text = "<span class='notice'>You feel in tune with those around you.</span>"
 	lose_text = "<span class='danger'>You feel isolated from others.</span>"
 	medical_record_text = "Patient is highly perceptive of and sensitive to social cues, or may possibly have ESP. Further testing needed."
-
-/datum/quirk/light_drinker
-	name = "Light Drinker"
-	desc = "You just can't handle your drinks and get drunk very quickly."
-	value = -1
-	mob_trait = TRAIT_LIGHT_DRINKER
-	gain_text = "<span class='notice'>Just the thought of drinking alcohol makes your head spin.</span>"
-	lose_text = "<span class='danger'>You're no longer severely affected by alcohol.</span>"
-	medical_record_text = "Patient demonstrates a low tolerance for alcohol. (Wimp)"
-	hardcore_value = 3
 
 /datum/quirk/bad_touch
 	name = "Bad Touch"
@@ -525,6 +488,38 @@
 	mob_trait = TRAIT_PROSOPAGNOSIA
 	medical_record_text = "Patient suffers from prosopagnosia and cannot recognize faces."
 	hardcore_value = 2
+
+/datum/quirk/voracious
+	name = "Voracious"
+	desc = "Nothing gets between you and your food. You eat faster and can binge on junk food! Being fat suits you just fine."
+	value = 0
+	mob_trait = TRAIT_VORACIOUS
+	gain_text = "<span class='notice'>You feel HONGRY.</span>"
+	lose_text = "<span class='danger'>You no longer feel HONGRY.</span>"
+
+/datum/quirk/nerd
+	name = "Nerd"
+	desc = "You take 5% less WHITE damage, but take 10% more RED damage. You spend all your free time playing niche video games and reading Korean light novels."
+	value = 0
+	gain_text = "<span class='notice'>You feel nervous about touching grass.</span>"
+	medical_record_text = "Patient displays severe socially avoidant behaviours."
+
+/datum/quirk/nerd/on_spawn()
+	var/mob/living/carbon/human/H = quirk_holder
+	H.physiology.red_mod += 0.1
+	H.physiology.white_mod -= 0.05
+
+/datum/quirk/brawler
+	name = "Brawler"
+	desc = "You take 5% less RED damage, but take 10% more WHITE damage. Instead of getting an education, you chose to train and become the best Fixer in the City."
+	value = 0
+	gain_text = "<span class='notice'>Time to chew ass and kick bubblegum.</span>"
+	medical_record_text = "Patient is more physically fit than the average person."
+
+/datum/quirk/brawler/on_spawn()
+	var/mob/living/carbon/human/H = quirk_holder
+	H.physiology.red_mod -= 0.05
+	H.physiology.white_mod += 0.1
 
 /datum/quirk/this_is_this
 	name = "This Is This, And That Is That"

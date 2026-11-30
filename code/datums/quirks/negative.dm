@@ -1,10 +1,46 @@
-//predominantly negative traits
+// Negative-cost quirks
 
 /// Defines for locations of items being added to your inventory on spawn
 #define LOCATION_LPOCKET "in your left pocket"
 #define LOCATION_RPOCKET "in your right pocket"
 #define LOCATION_BACKPACK "in your backpack"
 #define LOCATION_HANDS "in your hands"
+
+/datum/quirk/nearsighted //t. errorage
+	name = "Nearsighted"
+	desc = "You are nearsighted without prescription glasses, but spawn with a pair."
+	value = -1
+	gain_text = "<span class='danger'>Things far away from you start looking blurry.</span>"
+	lose_text = "<span class='notice'>You start seeing faraway things normally again.</span>"
+	medical_record_text = "Patient requires prescription glasses in order to counteract nearsightedness."
+
+/datum/quirk/nearsighted/add()
+	quirk_holder.become_nearsighted(ROUNDSTART_TRAIT)
+
+/datum/quirk/nearsighted/on_spawn()
+	var/mob/living/carbon/human/H = quirk_holder
+	var/obj/item/clothing/glasses/regular/glasses = new(get_turf(H))
+	if(!H.equip_to_slot_if_possible(glasses, ITEM_SLOT_EYES, bypass_equip_delay_self = TRUE))
+		H.put_in_hands(glasses)
+
+/datum/quirk/pushover
+	name = "Pushover"
+	desc = "Your first instinct is always to let people push you around. Resisting out of grabs will take conscious effort."
+	value = -1
+	mob_trait = TRAIT_GRABWEAKNESS
+	gain_text = "<span class='danger'>You feel like a pushover.</span>"
+	lose_text = "<span class='notice'>You feel like standing up for yourself.</span>"
+	medical_record_text = "Patient presents a notably unassertive personality and is easy to manipulate."
+
+/datum/quirk/light_drinker
+	name = "Light Drinker"
+	desc = "You just can't handle your drinks and get drunk very quickly."
+	value = -1
+	mob_trait = TRAIT_LIGHT_DRINKER
+	gain_text = "<span class='notice'>Just the thought of drinking alcohol makes your head spin.</span>"
+	lose_text = "<span class='danger'>You're no longer severely affected by alcohol.</span>"
+	medical_record_text = "Patient demonstrates a low tolerance for alcohol. (Wimp)"
+	hardcore_value = 3
 
 // we give 1 point to quirks that minorly affect gameplay negativelly, like heavy sleeper that only practical negative shows up with apocalypse birb.
 // we give 2 points to quirks that noticably affect gameplay negativelly, like being deaf since you might not hear some very important info on comms, but generally its fine-ish.

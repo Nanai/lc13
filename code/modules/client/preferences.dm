@@ -54,6 +54,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	var/tgui_lock = FALSE
 	var/windowflashing = TRUE
 	var/toggles = TOGGLES_DEFAULT
+	var/background_music_volume = 100
 	var/db_flags
 	var/chat_toggles = TOGGLES_DEFAULT_CHAT
 	var/ghost_form = "ghost"
@@ -835,6 +836,8 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 			dat += "<br>"
 			dat += "<b>[TeguTranslate("Play Admin MIDIs", src)]:</b> <a href='byond://?_src_=prefs;preference=hear_midis'>[(toggles & SOUND_MIDI) ? TeguTranslate("Enabled", src):TeguTranslate("Disabled", src)]</a><br>"
 			dat += "<b>[TeguTranslate("Play Lobby Music", src)]:</b> <a href='byond://?_src_=prefs;preference=lobby_music'>[(toggles & SOUND_LOBBY) ? TeguTranslate("Enabled", src):TeguTranslate("Disabled", src)]</a><br>"
+			dat += "<b>Play Background Music:</b> <a href='byond://?_src_=prefs;preference=background_music'>[(toggles & DISABLE_BACKGROUND_MUSIC) ? TeguTranslate("Disabled", src):TeguTranslate("Enabled", src)]</a><br>"
+			dat += "<b>Background Music Volume:</b> <a href='byond://?_src_=prefs;preference=background_music_volume;task=input'>[background_music_volume]%</a><br>"
 			dat += "<b>[TeguTranslate("Play End of Round Sounds", src)]:</b> <a href='byond://?_src_=prefs;preference=endofround_sounds'>[(toggles & SOUND_ENDOFROUND) ? TeguTranslate("Enabled", src):TeguTranslate("Disabled", src)]</a><br>"
 			dat += "<b>See Pull Requests:</b> <a href='byond://?_src_=prefs;preference=pull_requests'>[(chat_toggles & CHAT_PULLR) ? TeguTranslate("Enabled", src):TeguTranslate("Disabled", src)]</a><br>"
 			dat += "<br>"
@@ -1481,6 +1484,9 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 
 
 			switch(href_list["preference"])
+				if("background_music_volume")
+					set_background_music_volume(user)
+
 				if("ghostform")
 					if(unlock_content)
 						var/new_form = input(user, "Thanks for supporting BYOND - Choose your ghostly form:","Thanks for supporting BYOND",null) as null|anything in GLOB.ghost_forms
@@ -2124,6 +2130,12 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 					else
 						user.stop_sound_channel(CHANNEL_LOBBYMUSIC)
 
+				if("background_music")
+					toggles ^= DISABLE_BACKGROUND_MUSIC
+					save_preferences()
+					if(user.client)
+						SSbackground_music.sync_client(user.client)
+
 				if("endofround_sounds")
 					toggles ^= SOUND_ENDOFROUND
 
@@ -2219,6 +2231,9 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 				if("load")
 					load_preferences()
 					load_character()
+					if(user.client)
+						SSbackground_music.sync_client(user.client)
+						SSbackground_music.update_client_volume(user.client)
 
 				if("changeslot")
 					if(!load_character(text2num(href_list["num"])))

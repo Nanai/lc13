@@ -163,6 +163,37 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/settings/sound, toggletitlemusic)()
 /datum/verbs/menu/settings/sound/toggletitlemusic/Get_checked(client/C)
 	return C.prefs.toggles & SOUND_LOBBY
 
+/datum/verbs/menu/settings/sound/toggle_background_music/Get_checked(client/C)
+	return !(C.prefs.toggles & DISABLE_BACKGROUND_MUSIC)
+
+TOGGLE_CHECKBOX(/datum/verbs/menu/settings/sound, toggle_background_music)()
+	set name = "Hear/Silence Background Music"
+	set category = "Preferences"
+	set desc = "Hear adaptive background music during the round"
+	usr.client.prefs.toggles ^= DISABLE_BACKGROUND_MUSIC
+	usr.client.prefs.save_preferences()
+	SSbackground_music.sync_client(usr.client)
+	to_chat(usr, "You will [(usr.client.prefs.toggles & DISABLE_BACKGROUND_MUSIC) ? "no longer" : "now"] hear background music.")
+	SSblackbox.record_feedback("nested tally", "preferences_verb", 1, list("Toggle Background Music", "[usr.client.prefs.toggles & DISABLE_BACKGROUND_MUSIC ? "Disabled" : "Enabled"]"))
+
+/datum/verbs/menu/settings/sound/verb/set_background_music_volume()
+	set name = "Set Background Music Volume"
+	set category = "Preferences"
+	set desc = "Set the in-round background music volume from 1 to 100 percent"
+	usr.client.prefs.set_background_music_volume(usr)
+
+/datum/preferences/proc/set_background_music_volume(mob/user)
+	var/new_volume = input(user, "Choose background music volume (1-100%). 100% is the normal background volume.", "Background Music Volume", background_music_volume) as null|num
+	if(isnull(new_volume) || QDELETED(user) || !user.client || user.client.prefs != src)
+		return
+	background_music_volume = clamp(round(new_volume), 1, 100)
+	save_preferences()
+	SSbackground_music.update_client_volume(user.client)
+	to_chat(user, span_notice("Background music volume set to [background_music_volume]%."))
+
+/datum/preferences/proc/get_background_music_volume()
+	return background_music_volume * 0.1
+
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/settings/sound, toggleendofroundsounds)()
 	set name = "Hear/Silence End of Round Sounds"

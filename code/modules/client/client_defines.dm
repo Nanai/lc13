@@ -50,6 +50,7 @@
 		///////////////
 	///Currently playing ambience sound
 	var/ambience_playing = null
+	var/background_music_track
 	///Whether an ambience sound has been played and one shouldn't be played again, unset by a callback
 	var/played = FALSE
 		////////////

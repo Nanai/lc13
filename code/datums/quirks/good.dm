@@ -1,5 +1,4 @@
-//predominantly positive traits
-//this file is named weirdly so that positive traits are listed above negative ones
+// Positive-cost quirks
 
 /datum/quirk/resistant
 	name = "Damage Resistant"
@@ -136,38 +135,6 @@
 	value = 4 //People used this in the past to hide from enemies
 	mob_trait = TRAIT_SKITTISH
 	medical_record_text = "Patient demonstrates a high aversion to danger and has described hiding in containers out of fear."
-
-/datum/quirk/voracious
-	name = "Voracious"
-	desc = "Nothing gets between you and your food. You eat faster and can binge on junk food! Being fat suits you just fine."
-	value = 0
-	mob_trait = TRAIT_VORACIOUS
-	gain_text = "<span class='notice'>You feel HONGRY.</span>"
-	lose_text = "<span class='danger'>You no longer feel HONGRY.</span>"
-
-/datum/quirk/nerd
-	name = "Nerd"
-	desc = "You take 5% less WHITE damage, but take 10% more RED damage. You spend all your free time playing niche video games and reading Korean light novels."
-	value = 0
-	gain_text = "<span class='notice'>You feel nervous about touching grass.</span>"
-	medical_record_text = "Patient displays severe socially avoidant behaviours."
-
-/datum/quirk/nerd/on_spawn()
-	var/mob/living/carbon/human/H = quirk_holder
-	H.physiology.red_mod += 0.1
-	H.physiology.white_mod -= 0.05
-
-/datum/quirk/brawler
-	name = "Brawler"
-	desc = "You take 5% less RED damage, but take 10% more WHITE damage. Instead of getting an education, you chose to train and become the best Fixer in the City."
-	value = 0
-	gain_text = "<span class='notice'>Time to chew ass and kick bubblegum.</span>"
-	medical_record_text = "Patient is more physically fit than the average person."
-
-/datum/quirk/brawler/on_spawn()
-	var/mob/living/carbon/human/H = quirk_holder
-	H.physiology.red_mod -= 0.05
-	H.physiology.white_mod += 0.1
 
 /datum/quirk/fan_clown
 	name = "Clown Fan"
