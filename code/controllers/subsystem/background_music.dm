@@ -63,21 +63,21 @@ SUBSYSTEM_DEF(background_music)
 
 /datum/controller/subsystem/background_music/proc/select_track(threat, warning, aleph_breaching)
 	if(aleph_breaching)
-		return 'sound/music/11_Emergency3.wav'
+		return 'sound/music/11_Emergency3.ogg'
 	switch(warning)
 		if(SEC_LEVEL_BLUE)
-			return 'sound/music/16_Story5.wav'
+			return 'sound/music/16_Story5.ogg'
 		if(SEC_LEVEL_RED)
-			return 'sound/music/09_Emergency1.wav'
+			return 'sound/music/09_Emergency1.ogg'
 		if(SEC_LEVEL_DELTA)
-			return 'sound/music/10_Emergency2.wav'
+			return 'sound/music/10_Emergency2.ogg'
 	if(threat >= ALEPH_LEVEL)
-		return 'sound/music/08_Neutral4.wav'
+		return 'sound/music/08_Neutral4.ogg'
 	if(threat >= WAW_LEVEL)
-		return 'sound/music/07_Neutral3.wav'
+		return 'sound/music/07_Neutral3.ogg'
 	if(threat >= HE_LEVEL)
-		return 'sound/music/06_Neutral2.wav'
-	return 'sound/music/05_Neutral1.wav'
+		return 'sound/music/06_Neutral2.ogg'
+	return 'sound/music/05_Neutral1.ogg'
 
 /datum/controller/subsystem/background_music/proc/sync_client(client/player)
 	if(!player?.prefs)

@@ -70,9 +70,9 @@ SUBSYSTEM_DEF(ticker)
 	load_mode()
 
 	var/list/music = list(
-		'sound/music/04_OpTheme2.wav',
-		'sound/music/12_Story1.wav',
-		'sound/music/13_Story2.wav',
+		'sound/music/04_OpTheme2.ogg',
+		'sound/music/12_Story1.ogg',
+		'sound/music/13_Story2.ogg',
 	)
 	var/old_login_music = trim(file2text("data/last_round_lobby_music.txt"))
 	for(var/track in music)

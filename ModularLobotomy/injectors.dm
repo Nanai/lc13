@@ -27,9 +27,9 @@
 
 /obj/item/trait_injector/officer_upgrade_injector
 	name = "Officer Upgrade Injector"
-	desc = "A strange liquid used to improve an officer's skills. Use in hand to activate. A small note on the injector states that 'officer' means Extraction Officer and Records Officer."
+	desc = "A strange liquid used to improve an officer's skills. Use in hand to activate. A small note on the injector states that 'officer' means Extraction Officer, Records Officer, and Disciplinary Officer."
 	icon_state = "oddity7_gween"
-	roles = list("Records Officer", "Extraction Officer")
+	roles = list("Records Officer", "Extraction Officer", "Disciplinary Officer")
 	error_message = "You aren't an officer."
 	success_message = "You feel vigourous and stronger."
 
