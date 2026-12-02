@@ -46,3 +46,51 @@
 	removed = prefs.validate_quirks()
 	TEST_ASSERT_EQUAL(length(removed), 0, "A balanced setup should be preserved")
 	qdel(prefs)
+
+/datum/unit_test/quirk_startup_persistence/Run()
+	var/datum/preferences/saved = new()
+	var/test_path = "data/quirk_test_[GUID()].sav"
+	TEST_ASSERT(!fexists(test_path), "The temporary test save must not already exist")
+	saved.path = test_path
+	saved.all_quirks = list("Nearsighted", "Light Drinker", "Prepared for Anything", "Brawler")
+	var/save_succeeded = saved.save_character()
+
+	var/datum/preferences/loaded = new()
+	loaded.path = test_path
+	var/datum/preferences/reloaded = new()
+	reloaded.path = test_path
+	var/list/original_quirks = SSquirks.quirks
+	var/list/original_points = SSquirks.quirk_points
+	var/list/original_blacklist = SSquirks.quirk_blacklist
+	var/list/original_hardcore = SSquirks.hardcore_quirks
+	var/original_initialized = SSquirks.initialized
+	SSquirks.quirks = list()
+	SSquirks.quirk_points = list()
+	SSquirks.quirk_blacklist = list()
+	SSquirks.hardcore_quirks = list()
+	SSquirks.initialized = FALSE
+	spawn(1)
+		SSquirks.quirks = original_quirks
+		SSquirks.quirk_points = original_points
+		SSquirks.quirk_blacklist = original_blacklist
+		SSquirks.hardcore_quirks = original_hardcore
+		SSquirks.initialized = TRUE
+	var/load_succeeded = loaded.load_character()
+	var/initialized_on_load = SSquirks.initialized
+	var/list/loaded_quirks = loaded.all_quirks.Copy()
+	SSquirks.quirks = original_quirks
+	SSquirks.quirk_points = original_points
+	SSquirks.quirk_blacklist = original_blacklist
+	SSquirks.hardcore_quirks = original_hardcore
+	SSquirks.initialized = original_initialized
+	var/reload_succeeded = reloaded.load_character()
+	var/list/reloaded_quirks = reloaded.all_quirks.Copy()
+	qdel(saved)
+	qdel(loaded)
+	qdel(reloaded)
+	fdel(test_path)
+
+	TEST_ASSERT(save_succeeded && load_succeeded && reload_succeeded, "Character preferences should save and load")
+	TEST_ASSERT(initialized_on_load, "Character loading should wait for quirk initialization")
+	TEST_ASSERT_EQUAL(loaded_quirks.Join("|"), "Nearsighted|Light Drinker|Prepared for Anything|Brawler", "Valid saved quirks should survive early startup")
+	TEST_ASSERT_EQUAL(reloaded_quirks.Join("|"), loaded_quirks.Join("|"), "Early startup should not overwrite saved quirks")

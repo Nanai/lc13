@@ -144,11 +144,8 @@
 	if(spawnedmob.butcher_results)
 		spawnedmob.butcher_results = list(/obj/item/paper = 1)
 	spawnedmob.loot = list(/obj/item/paper = 1)
-	var/inverted_icon
-	var/icon/papericon = icon("[spawnedmob.icon]", spawnedmob.icon_state) //create inverted colors icon
-	papericon.MapColors(0.8,0.8,0.8, 0.2,0.2,0.2, 0.8,0.8,0.8, 0,0,0)
-	inverted_icon = papericon
-	spawnedmob.icon = inverted_icon
+	// Recolor with a matrix instead of a one-state icon copy, which went invisible once the mob changed icon_state
+	spawnedmob.color = list(0.8,0.8,0.8, 0.2,0.2,0.2, 0.8,0.8,0.8, 0,0,0)
 	spawnedmob.desc = "It looks like a [spawnedmob.name] but made of paper."
 	spawnedmob.name = "Paper [initial(spawnedmob.name)]"
 	spawnedmob.faction = list("hostile")

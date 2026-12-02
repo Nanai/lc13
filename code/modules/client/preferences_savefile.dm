@@ -374,6 +374,8 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 		return FALSE
 	if(!fexists(path))
 		return FALSE
+	// Validation must not treat every saved quirk as invalid during startup.
+	UNTIL(SSquirks.initialized)
 	var/savefile/S = new /savefile(path)
 	if(!S)
 		return FALSE

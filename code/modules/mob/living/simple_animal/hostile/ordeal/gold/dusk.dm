@@ -58,8 +58,10 @@
 
 /mob/living/simple_animal/hostile/ordeal/centipede_corrosion/proc/Pulse()//Periodic weak AOE attack, gain charge constantly
 	pulse_cooldown = world.time + pulse_cooldown_time
+	if(broken) // A broken centipede cannot trickle-charge itself back into another revive
+		return
 	AdjustCharge(1)
-	if(charge_level < 5 || broken)
+	if(charge_level < 5)
 		return
 	playsound(get_turf(src), 'sound/weapons/fixer/generic/energy2.ogg', 10, FALSE, 3)
 	var/turf/orgin = get_turf(src)
@@ -240,6 +242,7 @@
 	AdjustCharge(-10)
 	recharge_cooldown = world.time + recharge_cooldown_time
 	current_beam = Beam(A, icon_state="lightning[rand(1,12)]", time = 3 SECONDS)
+	return TRUE
 
 /mob/living/simple_animal/hostile/ordeal/thunderbird_corrosion/AttackingTarget(atom/attacked_target)
 	. = ..()
