@@ -2406,12 +2406,15 @@
 /turf/open/floor/pod/light,
 /area/department_main/discipline)
 "jy" = (
-/obj/structure/sign/departments/welfare,
-/turf/closed/indestructible/reinforced{
-	desc = "A huge chunk of wing-grade metal used in various L corporation facilities. Effectively impervious to conventional methods of destruction.";
-	name = "facility wall"
+/obj/structure/chair/sofa/corp/right,
+/obj/item/toy/plush/bongbong{
+	desc = "A plushie depicting someone who may be the manager.";
+	name = "manager bongbong plushie"
 	},
-/area/department_main/welfare)
+/turf/open/floor/facility/dark{
+	color = "#ccc8c0"
+	},
+/area/facility_hallway/human)
 "jz" = (
 /obj/structure/table/wood/fancy/royalblue,
 /obj/item/candle{
@@ -12247,6 +12250,15 @@
 	},
 /turf/open/floor/plasteel/dark,
 /area/department_main/extraction)
+"VC" = (
+/obj/effect/turf_decal/arrows/red,
+/obj/structure/sign/departments/welfare{
+	pixel_y = -29
+	},
+/turf/open/floor/facility/dark{
+	color = "#ccc8c0"
+	},
+/area/department_main/welfare)
 "VD" = (
 /obj/structure/table/glass,
 /obj/item/paper/guides/jobs/zayin/guide/wellcheers,
@@ -22794,7 +22806,7 @@ Kw
 vO
 yw
 qC
-XY
+jy
 jR
 pK
 hB
@@ -23036,8 +23048,8 @@ PJ
 PJ
 eX
 Kw
-zJ
-jy
+VC
+Nf
 AM
 Db
 Jn
