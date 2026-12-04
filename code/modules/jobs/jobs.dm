@@ -19,6 +19,7 @@ GLOBAL_LIST_INIT(command_positions, list(
 	"Support Officer",
 	"Operations Commander",
 	"Executive Officer",
+	"R-Corp Medical Officer",
 
 	// R-corp Captains
 	"Rabbit Squad Captain",
@@ -50,6 +51,11 @@ GLOBAL_LIST_INIT(command_positions, list(
 	"LCE Lead Researcher",
 	"Chief Medical Officer",
 	"Lead Researcher",
+
+	//Lobotomy Dream/Enkrush
+	"LCE Operations Officer",
+	"LCE Recovery Officer",
+	"LCE Agent Captain",
 
 	//Fixer Office
 	"Office Director",
@@ -119,6 +125,11 @@ GLOBAL_LIST_INIT(service_positions, list(
 	"Agent Support Clerk",
 	"Facility Support Clerk",
 
+	//Lobotomy Dream/Enkrush
+	"LCE Recovery Clerk",
+	"LCE Operations Clerk",
+
+	//City
 	"Proshetics Surgeon",
 	"Civilian",
 	"Backstreets Butcher",
@@ -156,6 +167,10 @@ GLOBAL_LIST_INIT(security_positions, list(
 	"LCA Udjat Leader",
 	"LCA Udjat Agent",
 	"LC Specimen", //Not really a 'security role', but putting it as a silicon/nonhuman feels wrong.
+
+	//Lobotomy Dream/Enkrush
+	"LCE Recovery Agent",
+	"LCE Operations Agent",
 
 	//Sixth Pack
 	"Robin Section Leader",
