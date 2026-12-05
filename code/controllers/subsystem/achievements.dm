@@ -30,8 +30,9 @@ SUBSYSTEM_DEF(achievements)
 
 	for(var/i in GLOB.clients)
 		var/client/C = i
-		if(!C.player_details.achievements.initialized)
-			C.player_details.achievements.InitializeData()
+		var/datum/achievement_data/player_achievements = C.player_details?.achievements
+		if(player_achievements && !player_achievements.initialized)
+			player_achievements.InitializeData()
 
 	return ..()
 
