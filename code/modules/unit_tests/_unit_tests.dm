@@ -59,6 +59,7 @@
 #include "merge_type.dm"
 #include "metabolizing.dm"
 #include "ntnetwork_tests.dm"
+#include "nuclear_authorization.dm"
 #include "outfit_sanity.dm"
 #include "pills.dm"
 #include "plantgrowth_tests.dm"

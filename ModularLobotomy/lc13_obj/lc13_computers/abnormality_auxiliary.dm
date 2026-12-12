@@ -26,6 +26,43 @@
 	GLOB.lobotomy_devices -= src
 	return ..()
 
+/obj/machinery/computer/abnormality_auxiliary/proc/can_request_nuclear_authorization(mob/user)
+	if(!ishuman(user) || user.stat != CONSCIOUS || user.mind?.assigned_role != "Manager")
+		return FALSE
+	var/turf/user_turf = get_turf(user)
+	if(!user.Adjacent(src) || !user_turf || !is_station_level(user_turf.z) || !SSticker.IsRoundInProgress() || SSlobotomy_corp.nuclear_authorization_code)
+		return FALSE
+	if(length(AllLivingAgents()) > 5)
+		return FALSE
+	return SSbackground_music.has_aleph_breach(SSlobotomy_corp.all_abnormality_datums, SSbackground_music.uncontained_breaches, TRUE)
+
+/obj/machinery/computer/abnormality_auxiliary/proc/request_nuclear_authorization(mob/user)
+	if(!can_request_nuclear_authorization(user))
+		to_chat(user, span_warning("Nuclear authorization is unavailable: the Manager must be at the console, with no more than five living agents and an ALEPH breaching in the facility."))
+		return FALSE
+
+	var/turf/destination
+	for(var/distance in 1 to 3)
+		for(var/turf/open/floor/candidate in view(distance, user))
+			if(get_dist(user, candidate) != distance || candidate.is_blocked_turf() || (locate(/mob/living) in candidate))
+				continue
+			destination = candidate
+			break
+		if(destination)
+			break
+	if(!destination)
+		to_chat(user, span_warning("Nuclear authorization failed: no clear floor space is available nearby."))
+		return FALSE
+
+	var/obj/machinery/nuclearbomb/bomb = new(destination)
+	bomb.r_code = random_nukecode()
+	new /obj/item/disk/nuclear(drop_location())
+	SSlobotomy_corp.nuclear_authorization_code = bomb.r_code
+	playsound(destination, 'sound/magic/teleport_app.ogg', 75, TRUE)
+	to_chat(user, span_notice("Nuclear authorization granted. The authentication disk has been printed at the console."))
+	log_game("[key_name(user)] requested nuclear authorization at [loc_name(get_turf(src))].")
+	return TRUE
+
 /obj/machinery/computer/abnormality_auxiliary/ui_interact(mob/user, datum/tgui/ui)
 	. = ..()
 	if(user?.client?.prefs.auxiliary_console_tgui == TRUE)
@@ -41,6 +78,10 @@
 		dat += "<A href='byond://?src=[REF(src)];set_page=[p]'>[p == page ? "<b><u>[p]</u></b>" : "[p]"]</A>"
 	dat += "<A href='byond://?src=[REF(src)];switch_style=1'>Switch UI style to TGUI</A>"
 	dat += "<hr>"
+	if(SSlobotomy_corp.nuclear_authorization_code)
+		dat += "<b>Nuclear authorization code: [SSlobotomy_corp.nuclear_authorization_code]</b><hr>"
+	else if(can_request_nuclear_authorization(user))
+		dat += "<A href='byond://?src=[REF(src)];request_nuclear_authorization=1'>Request Nuclear Authorization</A><hr>"
 	switch(page)
 		if(CORE_SUPPRESSIONS)
 			if(istype(SSlobotomy_corp.core_suppression))
@@ -110,6 +151,10 @@
 	if(ishuman(usr))
 		usr.set_machine(src)
 		add_fingerprint(usr)
+		if(href_list["request_nuclear_authorization"])
+			request_nuclear_authorization(usr)
+			updateUsrDialog()
+			return TRUE
 		// Basic topics
 		if(href_list["set_page"])
 			var/new_page = href_list["set_page"]
@@ -216,6 +261,9 @@
 /obj/machinery/computer/abnormality_auxiliary/ui_data(mob/user)
 	. = ..()
 	var/list/data = list()
+
+	data["nuclear_authorization_available"] = can_request_nuclear_authorization(user)
+	data["nuclear_authorization_code"] = SSlobotomy_corp.nuclear_authorization_code
 
 	// start facility upgrade info
 	data["Upgrade_points"] = round(SSlobotomy_corp.lob_points, 0.001)
@@ -393,6 +441,9 @@
 		return
 
 	switch(action)
+		if("Request Nuclear Authorization")
+			request_nuclear_authorization(usr)
+			return TRUE
 		if("Switch Style")
 			if(!usr.client.prefs)
 				return

@@ -13,6 +13,8 @@ SUBSYSTEM_DEF(lobotomy_corp)
 	wait = 5 MINUTES
 
 	var/list/all_abnormality_datums = list()
+	/// Nuclear authorization code, set when the facility's one emergency device is issued.
+	var/nuclear_authorization_code
 
 	// How many qliphoth_events were called so far
 	var/qliphoth_state = 0

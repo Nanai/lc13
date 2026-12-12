@@ -7,10 +7,24 @@ import { Window } from '../layouts';
 
 export const AuxiliaryManagerConsole = props => {
   const [tab, setTab] = useLocalState('tab', 1);
+  const { act, data } = useBackend();
+  const { nuclear_authorization_available, nuclear_authorization_code } = data;
 
   return (
     <Window title="Auxiliary Managerial Console" width="850" height="600">
       <Window.Content>
+        {nuclear_authorization_code && (
+          <NoticeBox danger>
+            Nuclear authorization code: {nuclear_authorization_code}
+          </NoticeBox>
+        )}
+        {nuclear_authorization_available && (
+          <Button
+            color="bad"
+            content="Request Nuclear Authorization"
+            onClick={() => act('Request Nuclear Authorization')}
+          />
+        )}
         <Tabs>
           <Tabs.Tab
             icon="list"

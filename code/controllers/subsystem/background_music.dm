@@ -42,11 +42,15 @@ SUBSYSTEM_DEF(background_music)
 	for(var/client/player in GLOB.clients)
 		sync_client(player)
 
-/datum/controller/subsystem/background_music/proc/has_aleph_breach(list/facility_abnormalities, list/other_breaches)
+/datum/controller/subsystem/background_music/proc/has_aleph_breach(list/facility_abnormalities, list/other_breaches, station_only = FALSE)
 	var/aleph_breaching = FALSE
 	for(var/datum/abnormality/abno in facility_abnormalities)
 		if(abno.threat_level != ALEPH_LEVEL || QDELETED(abno.current) || abno.current.stat == DEAD)
 			continue
+		if(station_only)
+			var/turf/abno_turf = get_turf(abno.current)
+			if(!abno_turf || !is_station_level(abno_turf.z) || (abno.current in SStestrange.test_range_living_threats))
+				continue
 		if(abno.stupid)
 			if(!(abno.current.status_flags & GODMODE))
 				aleph_breaching = TRUE
@@ -57,6 +61,10 @@ SUBSYSTEM_DEF(background_music)
 		if(QDELETED(abno) || abno.stat == DEAD || (abno.datum_reference && abno.IsContained()))
 			other_breaches -= abno
 		else
+			if(station_only)
+				var/turf/abno_turf = get_turf(abno)
+				if(!abno_turf || !is_station_level(abno_turf.z) || (abno in SStestrange.test_range_living_threats))
+					continue
 			aleph_breaching = TRUE
 
 	return aleph_breaching
