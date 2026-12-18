@@ -14,6 +14,9 @@ SUBSYSTEM_DEF(events)
 	var/list/holidays			//List of all holidays occuring today or null if no holidays
 	var/wizardmode = FALSE
 
+/datum/controller/subsystem/events/OnConfigLoad()
+	CONFIG_SET(flag/allow_random_events, FALSE)
+
 /datum/controller/subsystem/events/Initialize(time, zlevel)
 	for(var/type in typesof(/datum/round_event_control))
 		var/datum/round_event_control/E = new type()

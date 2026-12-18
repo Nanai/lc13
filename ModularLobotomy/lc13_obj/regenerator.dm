@@ -85,7 +85,7 @@
 		var/sp_amt = ((regen_amt * regen_mult) + regen_add) + sp_bonus
 		for(var/mob/living/carbon/human/dude as anything in people_to_heal)
 			dude.adjustBruteLoss(-dude.maxHealth * (hp_amt/100))
-			dude.adjustFireLoss(0.1 * (-dude.maxHealth * (hp_amt/100)))	//Heals at 1/10th speed. Supposed to be slower healing than brute and sanity
+			dude.adjustFireLoss(-dude.maxHealth * (hp_amt/100))
 			dude.adjustSanityLoss(-dude.maxSanity * (sp_amt/100))
 
 /obj/machinery/regenerator/examine(mob/user)
@@ -93,7 +93,7 @@
 	if(burst_cooldown)
 		. += span_warning("[src] is currently offline!")
 		return
-	. += span_info("[src] restores [regeneration_amount+hp_bonus+GetFacilityUpgradeValue(UPGRADE_REGENERATOR_HEALING)]% HP and [regeneration_amount+sp_bonus+GetFacilityUpgradeValue(UPGRADE_REGENERATOR_HEALING)]% SP every 2 seconds.")
+	. += span_info("[src] restores [regeneration_amount+hp_bonus+GetFacilityUpgradeValue(UPGRADE_REGENERATOR_HEALING)]% HP each from brute and burn damage, and [regeneration_amount+sp_bonus+GetFacilityUpgradeValue(UPGRADE_REGENERATOR_HEALING)]% SP every 2 seconds.")
 
 /obj/machinery/regenerator/proc/ProduceIcon(Icon_Color, Type) //Used to be called ProduceGas but due to me using it for a button i had to change it. ProduceGas was a cooler name. -IP
 	var/mutable_appearance/colored_overlay = mutable_appearance(icon, Type)
