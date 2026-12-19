@@ -18,7 +18,7 @@ export const AuxiliaryManagerConsole = props => {
             Nuclear authorization code: {nuclear_authorization_code}
           </NoticeBox>
         )}
-        {nuclear_authorization_available && (
+        {!!nuclear_authorization_available && (
           <Button
             color="bad"
             content="Request Nuclear Authorization"

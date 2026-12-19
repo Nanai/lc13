@@ -29,8 +29,7 @@
 /obj/machinery/computer/abnormality_auxiliary/proc/can_request_nuclear_authorization(mob/user)
 	if(!ishuman(user) || user.stat != CONSCIOUS || user.mind?.assigned_role != "Manager")
 		return FALSE
-	var/turf/user_turf = get_turf(user)
-	if(!user.Adjacent(src) || !user_turf || !is_station_level(user_turf.z) || !SSticker.IsRoundInProgress() || SSlobotomy_corp.nuclear_authorization_code)
+	if(!user.Adjacent(src) || !get_turf(user) || !SSticker.IsRoundInProgress() || SSlobotomy_corp.nuclear_authorization_code)
 		return FALSE
 	if(length(AllLivingAgents()) > 5)
 		return FALSE

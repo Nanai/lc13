@@ -32,6 +32,12 @@
 	abno.current.core_enabled = FALSE
 	abno.current.datum_reference = abno
 	abno.current.status_flags &= ~GODMODE
+	var/list/station_levels = SSmapping.levels_by_trait(ZTRAIT_STATION)
+	TEST_ASSERT(length(station_levels), "The test requires a station level")
+	TEST_ASSERT(!is_station_level(manager.z), "The Manager must be on a non-station level")
+	var/turf/test_turf = get_turf(abno.current)
+	var/turf/station_turf = locate(test_turf.x, test_turf.y, station_levels[1])
+	abno.current.forceMove(station_turf)
 	var/list/agents = list()
 	var/list/minds = list()
 	for(var/i in 1 to 6)
@@ -47,13 +53,11 @@
 	var/list/old_breaches = SSbackground_music.uncontained_breaches
 	var/old_round_state = SSticker.current_state
 	var/old_code = SSlobotomy_corp.nuclear_authorization_code
-	var/old_station_trait = reservation.traits[ZTRAIT_STATION]
 	GLOB.player_list = agents
 	SSlobotomy_corp.all_abnormality_datums = list(abno)
 	SSbackground_music.uncontained_breaches = list()
 	SSticker.current_state = GAME_STATE_PLAYING
 	SSlobotomy_corp.nuclear_authorization_code = null
-	reservation.traits[ZTRAIT_STATION] = TRUE
 	var/six_agents_allowed = console.can_request_nuclear_authorization(manager)
 	var/mob/living/carbon/human/sixth = agents[6]
 	sixth.stat = DEAD
@@ -74,14 +78,14 @@
 	SSbackground_music.uncontained_breaches = old_breaches
 	SSticker.current_state = old_round_state
 	SSlobotomy_corp.nuclear_authorization_code = old_code
-	reservation.traits[ZTRAIT_STATION] = old_station_trait
+	abno.current.forceMove(test_turf)
 	manager.mind = null
 	qdel(manager_mind)
 	for(var/mob/living/carbon/human/agent as anything in agents)
 		agent.mind = null
 	QDEL_LIST(minds)
 	TEST_ASSERT(!six_agents_allowed, "Six living agents must prevent authorization")
-	TEST_ASSERT(five_agents_allowed, "Five living agents and a breaching ALEPH should allow authorization")
+	TEST_ASSERT(five_agents_allowed, "A Manager off-station, five living agents, and a station ALEPH should allow authorization")
 	TEST_ASSERT(!contained_allowed && !dead_abno_allowed, "Contained or dead ALEPHs must not allow authorization")
 	TEST_ASSERT(!repeat_allowed && !non_manager_allowed, "Repeat requests and non-Managers must be rejected")
 
