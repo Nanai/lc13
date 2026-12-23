@@ -585,6 +585,10 @@
 	DELAY 40
 	SAY Help intent (green) allows you to help other people up and give hugs.
 	DELAY 35
+	SAY Hugs and headpats can restore a little sanity, but only once every ten minutes per recipient.
+	DELAY 35
+	SAY A hug can also bring a panicking employee back to their senses once per shift.
+	DELAY 35
 	SAY Disarm intent (blue) shoves objects and people out of way, potentially causing them to drop their items.
 	DELAY 40
 	SAY Grab intent (yellow) grabs people and drags objects behind you. Increase the strength of your grab by repeatedly clicking with grab intent.

@@ -1,5 +1,38 @@
 // Zero-cost quirks
 
+/datum/quirk/junkie/smoker
+	name = "Smoker"
+	desc = "Smoking slowly restores your sanity. Probably not great for your lungs."
+	value = 0
+	gain_text = "<span class='danger'>You could really go for a smoke right about now.</span>"
+	medical_record_text = "Patient is a current smoker."
+	reagent_type = /datum/reagent/drug/nicotine
+	accessory_type = /obj/item/lighter/greyscale
+	hardcore_value = 0
+
+/datum/quirk/junkie/smoker/on_spawn()
+	drug_container_type = pick(/obj/item/storage/fancy/cigarettes,
+		/obj/item/storage/fancy/cigarettes/cigpack_midori,
+		/obj/item/storage/fancy/cigarettes/cigpack_uplift,
+		/obj/item/storage/fancy/cigarettes/cigpack_robust,
+		/obj/item/storage/fancy/cigarettes/cigpack_robustgold,
+		/obj/item/storage/fancy/cigarettes/cigpack_carp)
+	quirk_holder?.mind?.store_memory("Your favorite cigarette packets are [initial(drug_container_type.name)]s.")
+	. = ..()
+
+/datum/quirk/junkie/smoker/announce_drugs()
+	to_chat(quirk_holder, "<span class='boldnotice'>There is a [initial(drug_container_type.name)] [where_drug], and a lighter [where_accessory].</span>")
+
+/datum/quirk/junkie/smoker/on_process(delta_time)
+	..()
+	var/mob/living/carbon/human/smoker = quirk_holder
+	if(smoker.stat != CONSCIOUS || smoker.sanity_lost || !smoker.sanityloss)
+		return
+	var/obj/item/clothing/mask/cigarette/cigarette = smoker.wear_mask
+	if(!istype(cigarette) || !cigarette.lit || cigarette.smoketime <= 0 || !cigarette.reagents?.total_volume)
+		return
+	smoker.adjustSanityLoss(-0.1 * delta_time)
+
 /datum/quirk/family_heirloom // re-naming the quirk in the code causes a lot of problems, so leaving it as-is
 	name = "Plushie Lover"
 	desc = "You love plushies so much that you take them to work with you. You start with one plushie that changes based on your job."
@@ -116,7 +149,7 @@
 
 /datum/quirk/friendly
 	name = "Friendly"
-	desc = "You give the best hugs, even if they dont matter in this bloodshed enviroment."
+	desc = "You give the best hugs and enjoy comforting others."
 	value = 0
 	mob_trait = TRAIT_FRIENDLY
 	gain_text = "<span class='notice'>You want to hug someone.</span>"

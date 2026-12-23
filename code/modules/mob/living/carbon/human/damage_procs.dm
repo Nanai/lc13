@@ -69,6 +69,35 @@
 
 //
 
+GLOBAL_LIST_EMPTY(comfort_panic_rescued)
+
+/mob/living/carbon/human/proc/receive_comfort(mob/living/carbon/comforter, is_hug = FALSE)
+	if(!ishuman(comforter) || comforter == src || comforter.stat != CONSCIOUS || stat != CONSCIOUS)
+		return
+	if(sanity_lost)
+		if(!is_hug)
+			return
+		var/player_ckey = ckey(mind?.key)
+		if(!player_ckey)
+			to_chat(comforter, span_warning("You cannot bring [src] out of panic this way."))
+			return
+		if(player_ckey in GLOB.comfort_panic_rescued)
+			to_chat(comforter, span_warning("[src] has already been brought out of panic by a hug this shift."))
+			return
+		if(adjustSanityLoss(-maxSanity) && !sanity_lost)
+			GLOB.comfort_panic_rescued += player_ckey
+			to_chat(comforter, span_notice("Your hug brings [src] back to their senses."))
+		else
+			to_chat(comforter, span_warning("Your hug cannot bring [src] out of panic right now."))
+		return
+	if(sanityloss <= 0)
+		return
+	if(!COOLDOWN_FINISHED(src, comfort_sanity_cooldown))
+		return
+	if(adjustSanityLoss(-maxSanity * 0.05))
+		COOLDOWN_START(src, comfort_sanity_cooldown, 10 MINUTES)
+		to_chat(src, span_notice("You feel a little comforted."))
+
 /mob/living/carbon/human/proc/adjustSanityLoss(amount, forced = FALSE)
 	if((status_flags & GODMODE) || !attributes || stat == DEAD)
 		return FALSE

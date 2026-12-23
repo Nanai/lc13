@@ -1,8 +1,9 @@
 //Kcorp Syringes
 /obj/item/ksyringe
-	name = "K-corp nanomachine ampule"
-	desc = "A syringe of kcorp healing nanobots."
+	name = "K-corp body restoration nanomachine ampule"
+	desc = "A syringe of K-corp healing nanobots."
 	icon = 'ModularLobotomy/_Lobotomyicons/teguitems.dmi'
+	color = "#FF0000"
 	icon_state = "kcorp_syringe"
 	slot_flags = ITEM_SLOT_POCKETS
 	w_class = WEIGHT_CLASS_SMALL
@@ -20,8 +21,8 @@
 	qdel(src)
 
 /obj/item/krevive
-	name = "K-corp nanomachine ampule"
-	desc = "A syringe of kcorp healing nanobots. This one revives any fallen bodies."
+	name = "K-corp revival nanomachine ampule"
+	desc = "A syringe of K-corp healing nanobots. This one revives any fallen bodies."
 	icon = 'ModularLobotomy/_Lobotomyicons/teguitems.dmi'
 	icon_state = "kcorp_syringe2"
 	slot_flags = ITEM_SLOT_POCKETS

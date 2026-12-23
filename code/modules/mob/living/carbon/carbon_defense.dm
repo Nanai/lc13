@@ -478,6 +478,9 @@
 		else if(bodytemperature < BODYTEMP_COLD_DAMAGE_LIMIT)
 			to_chat(M, span_warning("It feels like [src] is freezing as you hug [p_them()]."))
 
+	if(body_position != LYING_DOWN && ishuman(src))
+		var/mob/living/carbon/human/recipient = src
+		recipient.receive_comfort(M, check_zone(M.zone_selected) != BODY_ZONE_HEAD)
 
 	AdjustStun(-60)
 	AdjustKnockdown(-60)

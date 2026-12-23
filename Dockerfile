@@ -1,5 +1,5 @@
 # base = ubuntu + full apt update
-FROM ubuntu:xenial AS base
+FROM ubuntu:jammy AS base
 
 RUN dpkg --add-architecture i386 \
     && apt-get update \
@@ -18,10 +18,10 @@ RUN apt-get install -y --no-install-recommends \
         make \
         libstdc++6:i386
 
-COPY dependencies.sh .
+COPY dependencies.sh 516.1659_byond_linux.zip ./
 
 RUN . ./dependencies.sh \
-    && curl --user-agent "lc13-ci/1.0 (Linux; curl/8; +https://github.com/Lobotomy-Corporation-13/lc13)" "$MIRROR_URL/${BYOND_MAJOR}/${BYOND_MAJOR}.${BYOND_MINOR}_byond_linux.zip" -o byond.zip \
+    && mv 516.1659_byond_linux.zip byond.zip \
     && unzip byond.zip \
     && cd byond \
     && sed -i 's|install:|&\n\tmkdir -p $(MAN_DIR)/man6|' Makefile \
@@ -74,12 +74,12 @@ FROM byond
 WORKDIR /tgstation
 
 RUN apt-get install -y --no-install-recommends \
-        libssl1.0.0:i386 \
+        libssl3:i386 \
         zlib1g:i386
 
 COPY --from=build /deploy ./
 COPY --from=rust_g /rust_g/target/i686-unknown-linux-gnu/release/librust_g.so ./librust_g.so
 
 VOLUME [ "/tgstation/config", "/tgstation/data" ]
-ENTRYPOINT [ "DreamDaemon", "tgstation.dmb", "-port", "1337", "-trusted", "-close", "-verbose" ]
-EXPOSE 1337
+ENTRYPOINT [ "DreamDaemon", "lobotomy-corp13.dmb", "-port", "8000", "-trusted", "-close", "-verbose" ]
+EXPOSE 8000

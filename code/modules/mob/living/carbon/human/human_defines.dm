@@ -93,6 +93,9 @@
 	/// Boolean for sanity points loss effects
 	var/sanity_lost = FALSE
 
+	/// Shared cooldown for sanity recovery from hugs and headpats.
+	COOLDOWN_DECLARE(comfort_sanity_cooldown)
+
 	/// List of EGO Gifts
 	var/list/ego_gift_list = list()
 
