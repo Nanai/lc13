@@ -164,23 +164,27 @@
 	if(istype(ego_gift_list[LEFTBACK], /datum/ego_gifts/paradise) && istype(ego_gift_list[RIGHTBACK], /datum/ego_gifts/twilight)) // If you have both, makes them not overlap
 		var/datum/ego_gifts/twilight/right_wing = ego_gift_list[RIGHTBACK] // Have to do this messier because the gift_list isnt' a defined type... pain
 		var/datum/ego_gifts/paradise/left_wing = ego_gift_list[LEFTBACK]
-		src.cut_overlay(mutable_appearance(left_wing.icon, left_wing.icon_state, left_wing.layer))
-		src.cut_overlay(mutable_appearance(right_wing.icon, right_wing.icon_state, right_wing.layer))
 		left_wing.icon_state = "paradiselost_x"
 		right_wing.icon_state = "twilight_x"
-		src.add_overlay(mutable_appearance(left_wing.icon, left_wing.icon_state, left_wing.layer))
-		src.add_overlay(mutable_appearance(right_wing.icon, right_wing.icon_state, right_wing.layer))
+		left_wing.update_gift_overlay()
+		right_wing.update_gift_overlay()
 	else
 		if(istype(ego_gift_list[LEFTBACK], /datum/ego_gifts/paradise)) // If one gets overwritten it fixes them
 			var/datum/ego_gifts/paradise/left_wing = ego_gift_list[LEFTBACK]
-			src.cut_overlay(mutable_appearance(left_wing.icon, left_wing.icon_state, left_wing.layer))
 			left_wing.icon_state = "paradiselost"
-			src.add_overlay(mutable_appearance(left_wing.icon, left_wing.icon_state, left_wing.layer))
+			left_wing.update_gift_overlay()
 		if(istype(ego_gift_list[RIGHTBACK], /datum/ego_gifts/twilight))
 			var/datum/ego_gifts/twilight/right_wing = ego_gift_list[RIGHTBACK]
-			src.cut_overlay(mutable_appearance(right_wing.icon, right_wing.icon_state, right_wing.layer))
 			right_wing.icon_state = "twilight"
-			src.add_overlay(mutable_appearance(right_wing.icon, right_wing.icon_state, right_wing.layer))
+			right_wing.update_gift_overlay()
+
+/datum/ego_gifts/proc/update_gift_overlay()
+	if(gift_overlay)
+		owner.cut_overlay(gift_overlay)
+		QDEL_NULL(gift_overlay)
+	if(visible)
+		gift_overlay = FormatOverlay(owner)
+		owner.add_overlay(gift_overlay)
 
 /datum/ego_gifts/proc/Refresh_Gift_Sprite(option)
 	switch(option)

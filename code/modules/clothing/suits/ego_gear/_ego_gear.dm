@@ -117,6 +117,9 @@
 /obj/item/clothing/suit/armor/ego_gear/proc/SpecialGearRequirements()
 	return
 
+/obj/item/clothing/suit/armor/ego_gear/proc/GetMonitorEffects()
+	return list()
+
 /obj/item/clothing/suit/armor/ego_gear/examine(mob/user)
 	. = ..()
 	if(LAZYLEN(attribute_requirements))

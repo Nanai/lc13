@@ -73,6 +73,7 @@
 		/obj/item/extraction/key,
 		/obj/item/extraction/key/lock,
 		/obj/item/extraction/tool_extractor,
+		/obj/item/extraction/equipment_monitor,
 	)
 
 //Records

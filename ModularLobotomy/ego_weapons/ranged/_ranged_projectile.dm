@@ -35,7 +35,7 @@
 		projectile.def_zone = user.zone_selected
 	projectile.suppressed = quiet
 
-	projectile.damage *= projectile_damage_multiplier
+	projectile.damage *= GetProjectileDamageMultiplier()
 
 	if(HAS_TRAIT(user, TRAIT_BETTER_GUNS))
 		projectile.damage += projectile.damage*get_attribute_level(user, JUSTICE_ATTRIBUTE)/130*0.50

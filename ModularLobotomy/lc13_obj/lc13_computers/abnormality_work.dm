@@ -27,6 +27,8 @@
 	var/obj/effect/vfx = null
 	/// Extraction Officer Work bonus/penalty
 	var/work_bonus = 0
+	/// Work requests currently being evaluated by the abnormality.
+	var/work_requests_in_progress = 0
 	/// If mid work events occur
 	var/events_enabled = TRUE
 	var/list/event_list
@@ -54,6 +56,8 @@
 
 /obj/machinery/computer/abnormality/Destroy()
 	GLOB.lobotomy_devices -= src
+	if(EOTool)
+		EOTool.Deactivate()
 	EOTool = null
 	linked_panel = null
 	datum_reference = null
@@ -73,6 +77,8 @@
 	. += span_info("Risk Level: ") + "[threat_level]" // Professionals have standards
 	if(datum_reference.qliphoth_meter_max > 0)
 		. += span_info("Current Qliphoth Counter: [datum_reference.qliphoth_meter].")
+	if(work_bonus == EXTRACTION_LOCK)
+		. += span_notice("The Qliphoth Lock prevents the counter from decreasing until work is requested.")
 	if(datum_reference.overload_chance[user.ckey])
 		. += span_warning("Current Personal Qliphoth Overload: [datum_reference.overload_chance[user.ckey]]%.")
 	if(meltdown)
@@ -107,6 +113,8 @@
 		return
 	var/dat
 	dat += "<b><span style='color: [THREAT_TO_COLOR[datum_reference.GetRiskLevel()]]'>\[[THREAT_TO_NAME[datum_reference.GetRiskLevel()]]\]</span> [datum_reference.GetName()]</b><br>"
+	if(work_bonus == EXTRACTION_LOCK)
+		dat += "<b>The Qliphoth Lock prevents counter decreases. Requesting work removes it, even if the abnormality refuses.</b><br>"
 	if(datum_reference.overload_chance[user.ckey])
 		dat += "<span style='color: [COLOR_VERY_SOFT_YELLOW]'>Personal Work Success Rates are modified by [datum_reference.overload_chance[user.ckey]]%.</span><br>"
 		if(datum_reference.overload_chance_limit < 0 && datum_reference.overload_chance[user.ckey] <= datum_reference.overload_chance_limit) // How the fuck did you hit the limit..?
@@ -169,11 +177,14 @@
 			if(!(datum_reference.current.status_flags & GODMODE))
 				to_chat(usr, span_warning("The Abnormality has breached containment!"))
 				return
+			ReleaseLockForWork(usr)
+			work_requests_in_progress++
 			var/work_attempt
 			if(!datum_reference.stupid)
 				work_attempt = datum_reference.current.AttemptWork(usr, href_list["do_work"])
 			else
 				work_attempt = TRUE
+			work_requests_in_progress--
 			if(!work_attempt)
 				if(work_attempt == FALSE)
 					to_chat(usr, span_warning("This operation is currently unavailable."))
@@ -217,7 +228,13 @@
 /*-----------\
 |WORK RELATED|
 \-----------*/
+/obj/machinery/computer/abnormality/proc/ReleaseLockForWork(mob/living/carbon/human/user)
+	if(work_bonus == EXTRACTION_LOCK)
+		ApplyEOTool(EXTRACTION_LOCK, TRUE)
+		to_chat(user, span_notice("The work request removes the Qliphoth Lock. The counter can decrease again."))
+
 /obj/machinery/computer/abnormality/proc/start_work(mob/living/carbon/human/user, work_type)
+	ReleaseLockForWork(user)
 	//First Calculate if sanity is not going well
 	var/sanity_result
 	if(!datum_reference.stupid)
@@ -286,11 +303,6 @@
 				work_speed *= 0.8 //20% faster work
 			else
 				work_speed *= 0.9 //10% faster work
-		if(EXTRACTION_LOCK)
-			work_speed *= 1.2 //20% slower work
-			if (GetFacilityUpgradeValue(UPGRADE_EXTRACTION_1))
-				work_chance += 5 //but +5% work chance
-
 	//User Alterations
 	ADD_TRAIT(user, TRAIT_STUNIMMUNE, src)
 	ADD_TRAIT(user, TRAIT_PUSHIMMUNE, src)
@@ -477,7 +489,9 @@
 
 //Applies or Removes Extraction Officer Key or Lock
 /obj/machinery/computer/abnormality/proc/ApplyEOTool(modifier = 0, removal = FALSE, obj/item/extraction/key/thetool = null)
-	if(removal && modifier == work_bonus)
+	if(removal)
+		if(modifier != work_bonus)
+			return FALSE
 		if(vfx)
 			qdel(vfx)
 		work_bonus = 0
@@ -490,6 +504,8 @@
 	var/abno_target = datum_reference.current
 	if(modifier == EXTRACTION_LOCK)
 		if(work_bonus != 0) //We can't apply a lock while something is already active
+			return FALSE
+		if(datum_reference.working || work_requests_in_progress)
 			return FALSE
 		if(datum_reference.understanding < datum_reference.max_understanding) //Understanding is not capped - we can't punish players for overwork
 			return FALSE

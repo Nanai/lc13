@@ -9,6 +9,7 @@
 	var/maximum_energy = 5
 	var/target_item = null
 	var/current_progress = 0
+	var/operation_in_progress = FALSE
 	var/random_sound_list = list( // Random surgery sound for every step
 		'sound/items/jaws_pry.ogg',
 		'sound/items/drill_use.ogg',
@@ -19,11 +20,6 @@
 		'sound/weapons/blade1.ogg',
 		'sound/weapons/sear.ogg',
 	)
-
-/obj/item/extraction/upgrade_tool/examine(mob/user)
-	. = ..()
-	if (GetFacilityUpgradeValue(UPGRADE_EXTRACTION_1))
-		. += span_notice("This tool seems to be upgraded, increases the total damage gain to +20%.")
 
 /obj/item/extraction/upgrade_tool/Initialize()
 	. = ..()
@@ -54,6 +50,8 @@
 
 /obj/item/extraction/upgrade_tool/examine(mob/user)
 	. = ..()
+	if(GetFacilityUpgradeValue(UPGRADE_EXTRACTION_1))
+		. += span_notice("This tool is upgraded, increasing the damage multiplier limit to +20%.")
 	. += span_notice("This tool's maximum charge increases as each ordeal is cleared.")
 	. += "Currently storing [energy]/[maximum_energy] Negative Enkephalin."
 	. += "This tool is recharged as agents complete work on abnormalities and defeat ordeals."
@@ -65,18 +63,26 @@
 	. = ..()
 	if(!tool_checks(user))
 		return FALSE // You can't do any special interactions
-	if(energy < 1)
-		to_chat(user, span_warning("The [src] is out of energy!"))
-		return FALSE
+	if(operation_in_progress)
+		to_chat(user, span_warning("Finish the current modification step first."))
+		return TRUE
 	if(target_item)
 		if(A != target_item)
-			to_chat(user, span_notice("You decide to stop operating on [target_item]."))
+			to_chat(user, span_notice("You stop operating on [target_item], losing your progress. Spent NE is not refunded."))
 			target_item = null
+			current_progress = 0
+			update_icon()
 			return
 
+		if(energy < 1)
+			to_chat(user, span_warning("The [src] is out of energy!"))
+			return FALSE
 		if(current_progress < 4)
 			ToolAttempt(user)
-			if(!do_after(user, 50, A))
+			operation_in_progress = TRUE
+			var/completed = do_after(user, 50, A)
+			operation_in_progress = FALSE
+			if(!completed)
 				ToolFailure(user)
 				return
 			ToolProgress(user)
@@ -84,14 +90,21 @@
 
 		else // they got it
 			ToolAttempt(user)
-			if(!do_after(user, 50, A))
+			operation_in_progress = TRUE
+			var/completed = do_after(user, 50, A)
+			operation_in_progress = FALSE
+			if(!completed)
 				ToolFailure(user)
 				return
 			ToolComplete(user)
 			return
-	var/multiplier_cap = 1.10
-	if (GetFacilityUpgradeValue(UPGRADE_EXTRACTION_1))
-		multiplier_cap = 1.2
+	if(current_progress)
+		current_progress = 0
+		update_icon()
+	if(energy < 1)
+		to_chat(user, span_warning("The [src] is out of energy!"))
+		return FALSE
+	var/multiplier_cap = GetMultiplierCap()
 	if(is_ego_melee_weapon(A))
 		var/obj/item/ego_weapon/theweapon = A
 		if(theweapon.force_multiplier >= multiplier_cap)
@@ -102,7 +115,7 @@
 
 	else if(is_ego_weapon(A))
 		var/obj/item/ego_weapon/ranged/thegun = A
-		if(thegun.projectile_damage_multiplier >= multiplier_cap)
+		if(thegun.force_multiplier >= multiplier_cap)
 			to_chat(user, span_warning("You can't modify this any further!"))
 			return
 		target_item = thegun
@@ -110,12 +123,18 @@
 
 	return FALSE
 
+/obj/item/extraction/upgrade_tool/proc/GetMultiplierCap()
+	return GetFacilityUpgradeValue(UPGRADE_EXTRACTION_1) ? 1.2 : 1.1
+
 /obj/item/extraction/upgrade_tool/proc/ToolPrepare(mob/user)
 	if(!target_item)
 		return
 	to_chat(user, span_warning("You prepare [target_item] for modification!"))
 	playsound(get_turf(user), 'sound/weapons/bladeslice.ogg', 50, TRUE)
-	if(!do_after(user, 50, target_item))
+	operation_in_progress = TRUE
+	var/completed = do_after(user, 50, target_item)
+	operation_in_progress = FALSE
+	if(!completed)
 		ToolFailure(user)
 		return
 	ToolProgress(user)
@@ -130,33 +149,34 @@
 	if(!target_item)
 		return
 	to_chat(user, span_warning("You successfully proceed through the modification process!"))
-	AdjustEnkephalin(-1)
 	current_progress += 1
+	AdjustEnkephalin(-1)
 
 /obj/item/extraction/upgrade_tool/proc/ToolFailure(mob/user)
-	if(!target_item)
-		return
 	to_chat(user, span_warning("You botch the improvement, losing NE and all progress!"))
-	AdjustEnkephalin(-1)
 	current_progress = 0
 	target_item = null
+	AdjustEnkephalin(-1)
 
 /obj/item/extraction/upgrade_tool/proc/ToolComplete(user)
 	if(!target_item)
 		return
+	var/obj/item/ego_weapon/weapon = target_item
+	var/old_multiplier = weapon.force_multiplier
+	var/new_multiplier = min(old_multiplier + 0.05, GetMultiplierCap())
+	var/difference = new_multiplier - old_multiplier
+	if(difference <= 0)
+		to_chat(user, span_warning("[weapon] cannot be improved any further."))
+		target_item = null
+		current_progress = 0
+		update_icon()
+		return
+	weapon.force_multiplier = new_multiplier
+	weapon.extraction_damage_bonus += difference
 	if(is_ego_melee_weapon(target_item))
-		var/obj/item/ego_weapon/weapon = target_item
-		weapon.force_multiplier = min(weapon.force_multiplier + 0.05, 1.1) // Add 5% to the force multiplier
-
-	else if(is_ego_weapon(target_item))
-		var/obj/item/ego_weapon/ranged/gun = target_item
-		var/old_multiplier = gun.force_multiplier
-		gun.force_multiplier = min(gun.force_multiplier + 0.05, 1.1)
-		var/difference = gun.force_multiplier - old_multiplier
-		if(difference > 0)
-			gun.projectile_damage_multiplier *= (1 + difference) // Sure we COULD just set it equal to force_multiplier but that would break some guns
-
-	to_chat(user, span_warning("You successfully improve [target_item]!"))
+		to_chat(user, span_notice("You improve [weapon]. Its melee damage multiplier is now [round(weapon.force_multiplier * 100, 0.1)]%."))
+	else
+		to_chat(user, span_notice("You improve [weapon]. Its Extraction projectile damage bonus is now +[round(weapon.extraction_damage_bonus * 100, 0.1)]%."))
 	target_item = null
 	current_progress = 0
 	AdjustEnkephalin(-1)

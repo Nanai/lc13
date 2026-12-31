@@ -66,7 +66,7 @@
 
 /mob/living/simple_animal/hostile/abnormality/galaxy_child/PostSpawn()
 	. = ..()
-	datum_reference.qliphoth_meter = 1
+	datum_reference.SetQliphothMeter(1)
 	if((SSmaptype.maptype == "limbus_labs"))
 		var/datum/action/cooldown/friend_gift/gift = new()
 		gift.Grant(src)

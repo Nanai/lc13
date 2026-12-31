@@ -14,14 +14,14 @@
 	var/hardcore_value = 0
 	var/mob/living/quirk_holder
 
-/datum/quirk/New(mob/living/quirk_mob, spawn_effects)
+/datum/quirk/New(mob/living/quirk_mob, spawn_effects, restoring = FALSE)
 	..()
 	if(!quirk_mob || (human_only && !ishuman(quirk_mob)) || quirk_mob.has_quirk(type))
 		qdel(src)
 		return
 	quirk_holder = quirk_mob
 	SSquirks.quirk_objects += src
-	if(gain_text)
+	if(gain_text && !restoring)
 		to_chat(quirk_holder, gain_text)
 	quirk_holder.roundstart_quirks += src
 	if(mob_trait)
@@ -30,6 +30,8 @@
 	add()
 	if(spawn_effects)
 		on_spawn()
+	if(restoring)
+		return
 	if(quirk_holder.client)
 		post_add()
 	else

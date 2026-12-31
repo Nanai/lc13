@@ -9,11 +9,6 @@
 	var/ego_selection
 	var/ego_array
 
-/obj/item/extraction/tool_extractor/examine(mob/user)
-	. = ..()
-	if (GetFacilityUpgradeValue(UPGRADE_EXTRACTION_1))
-		. += span_notice( "This tool seems to be upgraded, reducing the cost needed to extract by 20%.")
-
 /obj/item/extraction/tool_extractor/Initialize()
 	. = ..()
 	RegisterSignal(SSdcs, COMSIG_GLOB_WORK_COMPLETED, PROC_REF(WorkCharge))
@@ -60,6 +55,8 @@
 
 /obj/item/extraction/tool_extractor/examine(mob/user)
 	. = ..()
+	if(GetFacilityUpgradeValue(UPGRADE_EXTRACTION_1))
+		. += span_notice("This tool is upgraded, reducing extraction costs by 20%.")
 	. += span_notice("This tool's maximum charge increases as each ordeal is cleared.")
 	. += "Currently storing [energy]/[maximum_energy] Negative Enkephalin."
 	. += "This tool is recharged as agents complete work on abnormalities and defeat ordeals."
@@ -81,7 +78,7 @@
 	var/datum/ego_datum/D = ego_selection
 	var/enkephalin_cost = initial(D.cost) * cost_multi
 	var/loot = initial(D.item_path)
-	switch(alert("This E.G.O. requires [D.cost] NE to extract. Confirm Extraction?",,"Yes","No"))
+	switch(alert("This E.G.O. requires [enkephalin_cost] NE to extract. Confirm Extraction?",,"Yes","No"))
 		if("Yes")
 			if(enkephalin_cost > energy)
 				playsound(get_turf(src), 'sound/machines/terminal_prompt_deny.ogg', 50, TRUE)

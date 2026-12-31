@@ -11,15 +11,12 @@
 	var/itemname = "Key"
 	var/howtouse = "This tool can only be used on a containment cell that has not reached 50% understanding, and will expire when understanding reaches 50%. This does NOT affect Qliphoth Counter."
 
-/obj/item/extraction/key/examine(mob/user)
-	. = ..()
-	if (GetFacilityUpgradeValue(UPGRADE_EXTRACTION_1))
-		. += span_notice("This tool seems to be upgraded, increases work speed even more.")
-
 /obj/item/extraction/key/proc/UserDeath()
 	if(archived_console)
 		archived_console.ApplyEOTool(passed_variable, TRUE, src)
-	UnregisterSignal(stored_user, COMSIG_LIVING_DEATH)
+	if(stored_user)
+		UnregisterSignal(stored_user, COMSIG_LIVING_DEATH)
+		stored_user = null
 
 /obj/item/extraction/key/Destroy()
 	if(archived_console)
@@ -73,6 +70,9 @@
 /obj/item/extraction/key/proc/Deactivate()
 	playsound(src, 'sound/machines/twobeep.ogg', 25, FALSE)
 	archived_console = null
+	if(stored_user)
+		UnregisterSignal(stored_user, COMSIG_LIVING_DEATH)
+		stored_user = null
 	visible_message(span_notice("The [src] buzzes quietly, and the golden lights fade away."))
 	update_icon()
 
@@ -84,6 +84,8 @@
 
 /obj/item/extraction/key/examine(mob/user)
 	. = ..()
+	if(passed_variable == EXTRACTION_KEY && GetFacilityUpgradeValue(UPGRADE_EXTRACTION_1))
+		. += span_notice("This tool is upgraded, increasing work speed even more.")
 	if(archived_console)
 		. += "It is actively working on a containment cell."
 	. += howtouse

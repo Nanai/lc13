@@ -50,6 +50,7 @@
 #include "designs.dm"
 #include "emoting.dm"
 #include "events.dm"
+#include "extraction.dm"
 #include "heretic_knowledge.dm"
 #include "holidays.dm"
 #include "initialize_sanity.dm"

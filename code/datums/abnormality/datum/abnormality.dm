@@ -136,11 +136,11 @@
 	if(!stupid)
 		threat_level = current.threat_level
 		qliphoth_meter_max = current.start_qliphoth
-		qliphoth_meter = qliphoth_meter_max
+		SetQliphothMeter(qliphoth_meter_max)
 	else
 		threat_level = rand(1, 5)
 		qliphoth_meter_max = rand(1, threat_level)
-		qliphoth_meter = qliphoth_meter_max
+		SetQliphothMeter(qliphoth_meter_max)
 		work_damage_amount_dummy = rand(1, 10)
 		work_damage_type_dummy = pick(RED_DAMAGE, BLACK_DAMAGE, WHITE_DAMAGE)
 		current.del_on_death = TRUE
@@ -314,9 +314,16 @@
 	if(understanding >= (max_understanding / 2)) //Understanding is over 50% - EO lock tool breaks
 		console.ApplyEOTool(EXTRACTION_KEY, TRUE)
 
+/datum/abnormality/proc/SetQliphothMeter(value)
+	if(value < qliphoth_meter && console?.work_bonus == EXTRACTION_LOCK)
+		return FALSE
+	qliphoth_meter = value
+	return TRUE
+
 /datum/abnormality/proc/qliphoth_change(amount, user)
 	var/pre_qlip = qliphoth_meter
-	qliphoth_meter = clamp(qliphoth_meter + amount, 0, qliphoth_meter_max)
+	if(!SetQliphothMeter(clamp(qliphoth_meter + amount, 0, qliphoth_meter_max)))
+		return
 	if((qliphoth_meter_max > 0) && (qliphoth_meter <= 0) && (pre_qlip > 0))
 		if(!stupid)
 			current?.ZeroQliphoth(user)
@@ -381,8 +388,6 @@
 					acquired_chance += 3
 				if(ALEPH_LEVEL)
 					acquired_chance += 3
-		if(EXTRACTION_LOCK)
-			acquired_chance -= 15
 	if(overload_chance[user.ckey])
 		acquired_chance += overload_chance[user.ckey]
 	return clamp(acquired_chance, 0, 100)

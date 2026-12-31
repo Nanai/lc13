@@ -39,6 +39,8 @@
 	var/memory
 
 	var/assigned_role
+	/// Agent class chosen through the MOBA class chooser.
+	var/agent_class
 	var/special_role
 	var/list/restricted_roles = list()
 	var/list/datum/objective/objectives = list()

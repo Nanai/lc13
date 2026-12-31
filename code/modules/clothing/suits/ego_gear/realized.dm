@@ -288,10 +288,15 @@ or until the damage cap on the debuff is hit. While Fairy Lure is active on your
 /obj/item/clothing/suit/armor/ego_gear/realization/dimension_ripper/examine(mob/user)
 	. = ..()
 	if(user == loc)
-		. += span_notice("The Realization of Dimension Shredder has given you the ability to Rip Space!")
-		. += span_notice("Rip Space allows you to hit up to 10 targets within range.")
-		. += span_notice("In addition, while you're using Rip Space, you're invulnerable.")
-		. += span_notice("Rip Space also takes into consideration your currently held weapon.")
+		. += GetMonitorEffects()
+
+/obj/item/clothing/suit/armor/ego_gear/realization/dimension_ripper/GetMonitorEffects()
+	return list(
+		span_notice("The Realization of Dimension Shredder has given you the ability to Rip Space!"),
+		span_notice("Rip Space allows you to hit up to 10 targets within range."),
+		span_notice("In addition, while you're using Rip Space, you're invulnerable."),
+		span_notice("Rip Space also takes into consideration your currently held weapon."),
+	)
 
 /obj/item/clothing/suit/armor/ego_gear/realization/gift
 	name = "gift"
@@ -344,6 +349,10 @@ This empowered state makes them arc lightning to all nearby foes when taking dam
 
 /obj/item/clothing/suit/armor/ego_gear/realization/experimentation/examine(mob/user)
 	. = ..()
+	. += GetMonitorEffects()
+
+/obj/item/clothing/suit/armor/ego_gear/realization/experimentation/GetMonitorEffects()
+	. = list()
 	. += span_notice("This E.G.O. can accumulate <b>Self-Charge</b>. After reaching [max_charge] stacks of Self-Charge, <b>receive +40 Power Modifier</b> and <b>retaliate with BLACK damage chain lightning to all nearby enemies when taking damage</b>. This buff lasts 20 seconds.")
 	. += span_notice("This E.G.O. will <b>empower the AEDD E.G.O. weapon while worn</b>, allowing it to be <b>permanently charged</b> and causing any further charging of the weapon to <b>enable an area attack for the next swing which accumulates 3 Self-Charge</b> for this E.G.O. per target hit.")
 	. += span_danger("<b>Current Self-Charge: [charge]/[max_charge].</b>")
@@ -581,6 +590,10 @@ If you land the killing blow on that enemy, you get a buff and a heal.
 
 /obj/item/clothing/suit/armor/ego_gear/realization/crimson/examine(mob/user)
 	. = ..()
+	. += GetMonitorEffects()
+
+/obj/item/clothing/suit/armor/ego_gear/realization/crimson/GetMonitorEffects()
+	. = list()
 	. += span_notice("This E.G.O. will periodically apply <b>Hunter's Mark</b> to a random enemy, allowing you to <b>track them</b> using the <b>Hunter's Trail</b> ability. \
 	This mark lasts 50 seconds and a new one is applied every 120 seconds. \
 	If you <b>land the finishing blow</b> on this enemy, you will be <b>healed and gain a temporary bonus to Power Modifier</b>. If Strike Without Hesitation's buff is active, refreshes it. \
@@ -936,7 +949,10 @@ If you land the killing blow on that enemy, you get a buff and a heal.
 
 /obj/item/clothing/suit/armor/ego_gear/realization/eyes/examine(mob/user)
 	. = ..()
-	. += "<span class='notice'>The wearer can sense it whenever an abnormality breaches.</span>"
+	. += GetMonitorEffects()
+
+/obj/item/clothing/suit/armor/ego_gear/realization/eyes/GetMonitorEffects()
+	return list("<span class='notice'>The wearer can sense it whenever an abnormality breaches.</span>")
 
 /obj/item/clothing/suit/armor/ego_gear/realization/eyes/equipped(mob/user, slot, initial = FALSE)
 	. = ..()

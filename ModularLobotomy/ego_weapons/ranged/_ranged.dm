@@ -300,6 +300,9 @@
 		return span_notice("It deals [round(damage * force_multiplier, 0.1)] [damage_type] damage in melee. (+ [(force_multiplier - 1) * 100]%)")
 	return span_notice("It deals [damage] [damage_type] damage in melee.")
 
+/obj/item/ego_weapon/ranged/proc/GetProjectileDamageMultiplier()
+	return projectile_damage_multiplier * (1 + extraction_damage_bonus)
+
 /obj/item/ego_weapon/ranged/proc/GunAttackInfo()
 	if(!last_projectile_damage || !last_projectile_type)
 		return span_userdanger("The bullet of this EGO gun has not properly initialized, report this to coders!")

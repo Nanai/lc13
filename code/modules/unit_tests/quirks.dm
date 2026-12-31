@@ -47,6 +47,40 @@
 	TEST_ASSERT_EQUAL(length(removed), 0, "A balanced setup should be preserved")
 	qdel(prefs)
 
+/datum/unit_test/smoker_sanity_recovery/Run()
+	var/mob/living/carbon/human/smoker = allocate(/mob/living/carbon/human)
+	var/datum/mind/smoker_mind = allocate(/datum/mind, "smoker_quirk_test")
+	smoker_mind.transfer_to(smoker)
+	smoker.add_quirk(/datum/quirk/junkie/smoker, TRUE)
+	var/datum/quirk/junkie/smoker/quirk = locate() in smoker.roundstart_quirks
+	TEST_ASSERT(quirk, "The Smoker quirk should be available")
+	var/datum/preferences/prefs = new()
+	prefs.all_quirks = list("Smoker")
+	var/quirk_balance = prefs.GetQuirkBalance()
+	qdel(prefs)
+	TEST_ASSERT_EQUAL(quirk_balance, 0, "Smoker should be a neutral quirk")
+
+	smoker.adjustSanityLoss(20)
+	var/starting_loss = smoker.getSanityLoss()
+	var/obj/item/clothing/mask/cigarette/cigarette = allocate(/obj/item/clothing/mask/cigarette)
+	TEST_ASSERT(smoker.equip_to_slot_or_del(cigarette, ITEM_SLOT_MASK), "The smoker should be able to wear the cigarette")
+	quirk.process(10)
+	TEST_ASSERT_EQUAL(smoker.getSanityLoss(), starting_loss, "An unlit cigarette must not restore sanity")
+
+	cigarette.lit = TRUE
+	quirk.process(10)
+	TEST_ASSERT(abs(smoker.getSanityLoss() - (starting_loss - 1)) < 0.001, "A lit cigarette should restore one sanity over ten seconds")
+	var/loss_after_smoking = smoker.getSanityLoss()
+	cigarette.reagents.clear_reagents()
+	quirk.process(10)
+	TEST_ASSERT_EQUAL(smoker.getSanityLoss(), loss_after_smoking, "An exhausted cigarette must not restore sanity")
+	cigarette.reagents.add_reagent(/datum/reagent/drug/nicotine, 1)
+	smoker.sanity_lost = TRUE
+	quirk.process(10)
+	smoker.sanity_lost = FALSE
+	TEST_ASSERT_EQUAL(smoker.getSanityLoss(), loss_after_smoking, "Smoking must not recover a panicked agent")
+	qdel(quirk)
+
 /datum/unit_test/quirk_startup_persistence/Run()
 	var/datum/preferences/saved = new()
 	var/test_path = "data/quirk_test_[GUID()].sav"

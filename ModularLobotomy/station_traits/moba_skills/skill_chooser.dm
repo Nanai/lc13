@@ -1,5 +1,27 @@
 GLOBAL_LIST_EMPTY(classed_up)
 
+/proc/apply_agent_class_modifiers(mob/living/carbon/human/user, agent_class)
+	switch(agent_class)
+		if("Defensive")
+			user.adjust_attribute_bonus(TEMPERANCE_ATTRIBUTE, -10)
+		if("Healing")
+			user.adjust_attribute_bonus(JUSTICE_ATTRIBUTE, -10)
+		if("Ranged")
+			ADD_TRAIT(user, TRAIT_WEAK_MELEE, JOB_TRAIT)
+			ADD_TRAIT(user, TRAIT_BETTER_GUNS, JOB_TRAIT)
+		if("Skirmisher")
+			user.adjust_attribute_bonus(FORTITUDE_ATTRIBUTE, -25)
+			user.adjust_attribute_bonus(PRUDENCE_ATTRIBUTE, -25)
+		if("Artificer")
+			user.adjust_attribute_bonus(JUSTICE_ATTRIBUTE, -5)
+		if("Intelligence")
+			user.adjust_attribute_bonus(JUSTICE_ATTRIBUTE, -20)
+			var/datum/atom_hud/medsensor = GLOB.huds[DATA_HUD_MEDICAL_ADVANCED]
+			medsensor.add_hud_to(user)
+		if("Officer")
+			user.adjust_attribute_bonus(FORTITUDE_ATTRIBUTE, -10)
+			user.adjust_attribute_bonus(PRUDENCE_ATTRIBUTE, -10)
+
 /obj/item/class_chooser
 	name = "L-Corp agent class chooser accelerator"
 	desc = "A device used to choose your agent class."
@@ -29,7 +51,7 @@ GLOBAL_LIST_EMPTY(classed_up)
 		return
 
 	GLOB.classed_up |= user
-
+	var/datum/mind/selecting_mind = user.mind
 
 	var/list/classes = list(	//Classes that are JRPG Classes
 			"Defensive",
@@ -56,7 +78,10 @@ GLOBAL_LIST_EMPTY(classed_up)
 	qdel(src)//Delete it here so you can't re-roll your class.
 
 	var/choice = input(user, "Which Agent class will you choose?", "Select a class") as null|anything in available_classes
+	if(user.mind != selecting_mind || selecting_mind.current != user)
+		return
 	if(!choice || !user.canUseTopic(get_turf(user), BE_CLOSE, FALSE, NO_TK))
+		selecting_mind.agent_class = "Standard"
 		to_chat(user, span_notice("You decide to choose the 'Standard' class."))
 		return
 
@@ -64,14 +89,14 @@ GLOBAL_LIST_EMPTY(classed_up)
 	if(choice == "Random")
 		choice = pick(classes)
 
+	selecting_mind.agent_class = choice
+	apply_agent_class_modifiers(user, choice)
 	switch(choice)
 
 
 	//Standard Classes
 		if("Defensive")
 			to_chat(user, span_greenannounce("You have chosen the Defensive Agent class. In exchange for -10 Work rate and speed, you get 2 Defensive skills."))
-			user.adjust_attribute_bonus(TEMPERANCE_ATTRIBUTE, -10)
-
 			var/datum/action/G = new /datum/action/cooldown/hunkerdown_agent
 			G.Grant(user)
 			G = new /datum/action/cooldown/parry
@@ -79,8 +104,6 @@ GLOBAL_LIST_EMPTY(classed_up)
 
 		if("Healing")
 			to_chat(user, span_greenannounce("You have chosen the Healing Agent class. In exchange for -10 melee damage and movement speed, you get 2 Healing skills."))
-			user.adjust_attribute_bonus(JUSTICE_ATTRIBUTE, -10)
-
 			var/datum/action/G = new /datum/action/cooldown/agent_healing
 			G.Grant(user)
 			G = new /datum/action/cooldown/agent_soothing
@@ -88,9 +111,6 @@ GLOBAL_LIST_EMPTY(classed_up)
 
 		if("Ranged")
 			to_chat(user, span_greenannounce("You have chosen the Ranged Agent class. In exchange for 20% slower melee, you get a movement skill, a gun skill, and all guns scale justice 50%."))
-			ADD_TRAIT(user, TRAIT_WEAK_MELEE, JOB_TRAIT)
-			ADD_TRAIT(user, TRAIT_BETTER_GUNS, JOB_TRAIT)
-
 			var/datum/action/G = new /datum/action/cooldown/agent_smokedash
 			G.Grant(user)
 			G = new /datum/action/cooldown/autoloader
@@ -98,9 +118,6 @@ GLOBAL_LIST_EMPTY(classed_up)
 
 		if("Skirmisher")
 			to_chat(user, span_greenannounce("You have chosen the Skirmisher Agent class. In exchange for 25 lower HP and SP, you get 3 skills to increase movement speed."))
-			user.adjust_attribute_bonus(FORTITUDE_ATTRIBUTE, -25)
-			user.adjust_attribute_bonus(PRUDENCE_ATTRIBUTE, -25)
-
 			var/datum/action/G = new /datum/action/cooldown/dash/agent
 			G.Grant(user)
 			G = new /datum/action/cooldown/blitz
@@ -113,23 +130,13 @@ GLOBAL_LIST_EMPTY(classed_up)
 	//Weird shit
 		if("Artificer")
 			to_chat(user, span_greenannounce("You have chosen the Artificer Agent class. In exchange for -5 attack damage and movespeed, you get the ability to recharge all tools on your person."))
-			user.adjust_attribute_bonus(JUSTICE_ATTRIBUTE, -5)
-
 			var/datum/action/G = new /datum/action/cooldown/charge
 			G.Grant(user)
 
 		if("Intelligence")
 			to_chat(user, span_greenannounce("You have chosen the Intelligence Agent class. In exchange for -20 attack damage and movespeed, you get the ability to see all Health bars."))
-			user.adjust_attribute_bonus(JUSTICE_ATTRIBUTE, -20)
-			var/datum/atom_hud/medsensor = GLOB.huds[DATA_HUD_MEDICAL_ADVANCED]
-			medsensor.add_hud_to(user)
-
-
 		if("Officer")
 			to_chat(user, span_greenannounce("You have chosen the Officer Agent class. In exchange for -10 HP/SP, you get the ability to give agents around you major buffs."))
-			user.adjust_attribute_bonus(FORTITUDE_ATTRIBUTE, -10)
-			user.adjust_attribute_bonus(PRUDENCE_ATTRIBUTE, -10)
-
 			var/datum/action/G = new /datum/action/cooldown/warbanner/captain
 			G.Grant(user)
 

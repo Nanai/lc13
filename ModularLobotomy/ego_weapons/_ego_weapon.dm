@@ -12,6 +12,8 @@
 	var/list/attribute_requirements = list()
 	var/special
 	var/is_ranged //Is this a ranged weapon? Mostly deals with examines.
+	/// Damage bonus applied by the Extraction Officer's E.G.O. Interface Unit.
+	var/extraction_damage_bonus = 0
 
 	/// How much knockback does this weapon deal, if at all?
 	var/knockback = FALSE

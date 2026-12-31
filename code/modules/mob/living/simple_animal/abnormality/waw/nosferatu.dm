@@ -170,17 +170,17 @@
 		return
 	switch(bloodfeast.blood_amount)
 		if(-INFINITY to 0) // Hey who was supposd to feed the vampire again?
-			datum_reference.qliphoth_meter = 0
+			datum_reference.SetQliphothMeter(0)
 			BreachEffect()
 			return
 		if(0 to 500) // WAITER! More blood please!
-			datum_reference.qliphoth_meter = 1
+			datum_reference.SetQliphothMeter(1)
 		if(500 to 1000) // Middle zone
-			datum_reference.qliphoth_meter = 2
+			datum_reference.SetQliphothMeter(2)
 		if(1500 to 3000) // So much blood...
-			datum_reference.qliphoth_meter = 3
+			datum_reference.SetQliphothMeter(3)
 		if(3000 to INFINITY) // WAIT THAT'S TOO MUCH BLOOD!
-			datum_reference.qliphoth_meter = 0
+			datum_reference.SetQliphothMeter(0)
 			BreachEffect()
 			return
 	addtimer(CALLBACK(src, PROC_REF(GetThirstier)), 30 SECONDS)

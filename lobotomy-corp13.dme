@@ -4627,6 +4627,7 @@
 #include "ModularLobotomy\extraction\egodelivery.dm"
 #include "ModularLobotomy\extraction\egosurgery.dm"
 #include "ModularLobotomy\extraction\egotelepad.dm"
+#include "ModularLobotomy\extraction\equipment_monitor.dm"
 #include "ModularLobotomy\extraction\key.dm"
 #include "ModularLobotomy\extraction\lock.dm"
 #include "ModularLobotomy\extraction\toolextractor.dm"

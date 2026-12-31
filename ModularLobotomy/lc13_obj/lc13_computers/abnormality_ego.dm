@@ -131,6 +131,7 @@
 
 	// This following section is used primarily by the version of this computer that the EO's tablet uses. It determines a destination for EGO delivery.
 	var/turf/target = get_turf(src)
+	var/mob/living/carbon/human/recipient
 
 	if(requires_delivery_choice)
 		switch(tgui_alert(user,"Where will you send this [ego_name]?", "E.G.O. Delivery Prompt", list("Here","An Agent","Arrival", "Cancel")))
@@ -141,7 +142,7 @@
 			// Set target to the Agent's turf.
 			if("An Agent")
 				user.playsound_local(user, 'sound/machines/terminal_prompt_confirm.ogg', 50, FALSE)
-				var/M = input(user,"To whom would you like to send the E.G.O.?","Select Someone") as null|anything in AllLivingAgents()
+				var/mob/living/carbon/human/M = input(user,"To whom would you like to send the E.G.O.?","Select Someone") as null|anything in AllLivingAgents()
 
 				if(!M) // Actually, cancel it
 					user.playsound_local(user, 'sound/machines/terminal_error.ogg', 50, FALSE)
@@ -149,6 +150,7 @@
 					return
 
 				target = get_turf(M)
+				recipient = M
 
 			// Set target to the arrival belt's turf.
 			if("Arrival")
@@ -174,7 +176,7 @@
 		return
 
 	// DeliverEgo will handle logic for instant spawn/drop pod/conveyor belt arrival.
-	INVOKE_ASYNC(src, PROC_REF(DeliverEgo), ego_path, user, target)
+	INVOKE_ASYNC(src, PROC_REF(DeliverEgo), ego_path, user, target, recipient)
 
 	// Take away PE spent and log the purchase.
 	var/list/new_log = list()
@@ -206,7 +208,7 @@
 	return TRUE
 
 // Handles actually delivering purchased E.G.O. - EOs get it immediately, everyone else has to wait a while and then it'll use ShipOut to determine where it lands.
-/obj/machinery/computer/ego_purchase/proc/DeliverEgo(ego_path, mob/living/user, turf/delivery_target)
+/obj/machinery/computer/ego_purchase/proc/DeliverEgo(ego_path, mob/living/user, turf/delivery_target, mob/living/carbon/human/recipient)
 	if(!ispath(ego_path))
 		return
 	if(!istype(user) || !user.mind)
@@ -227,6 +229,12 @@
 	if(user.mind.assigned_role == "Extraction Officer")
 		ego = new ego_path(delivery_target)
 		ego.visible_message(tablet_delivery ? span_notice("Sparks fly as [ego.name] E.G.O. is shipped in by the Extraction Officer!") : span_notice("[user.name] dispenses [ego] E.G.O. from [src]."))
+		if(recipient && !QDELETED(recipient))
+			if(get_turf(recipient) == delivery_target)
+				to_chat(recipient, span_nicegreen("The Extraction Officer delivered [ego] at your location."))
+				to_chat(user, span_notice("You delivered [ego] to [recipient]'s location."))
+			else
+				to_chat(user, span_warning("[recipient] moved before delivery; [ego] arrived at their previous location."))
 		return TRUE
 
 	else

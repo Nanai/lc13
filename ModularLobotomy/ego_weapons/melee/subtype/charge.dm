@@ -75,6 +75,8 @@
 
 /obj/item/ego_weapon/examine(mob/user)
 	. = ..()
+	if(extraction_damage_bonus > 0)
+		. += span_notice("The Extraction Officer enhanced this weapon: +[round(extraction_damage_bonus * 100, 0.1)]% [is_ranged ? "projectile damage" : "melee damage multiplier"].")
 	if(charge)
 		. += span_notice("This weapon has charge mechanics[attack_charge_gain ? " and gains a charge upon every hit" : ""].")
 		. += span_notice("This weapon currently has [charge_amount] charge out of [charge_cap] maximum charge.")

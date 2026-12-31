@@ -61,6 +61,17 @@
 	var/unfocused_talent_cooldown = 0
 	var/unfocused_talent_delay = 10 SECONDS
 
+/mob/living/simple_animal/hostile/abnormality/pygmalion/attack_hand(mob/living/carbon/human/user)
+	if(user.a_intent != INTENT_HELP || !("neutral" in faction))
+		return ..()
+	var/old_help_continuous = response_help_continuous
+	var/old_help_simple = response_help_simple
+	response_help_continuous = "pets"
+	response_help_simple = "pet"
+	. = ..()
+	response_help_continuous = old_help_continuous
+	response_help_simple = old_help_simple
+
 /mob/living/simple_animal/hostile/abnormality/pygmalion/handle_automated_action()
 	. = ..()
 	if(IsContained() || stat == DEAD)

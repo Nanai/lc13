@@ -115,6 +115,16 @@
 		/datum/action/cooldown/toggle_hysteria,
 	)
 
+/mob/living/simple_animal/hostile/abnormality/hatred_queen/attack_hand(mob/living/carbon/human/user)
+	if(user.a_intent != INTENT_HELP || !friendly)
+		return ..()
+	var/old_help_continuous = response_help_continuous
+	var/old_help_simple = response_help_simple
+	response_help_continuous = "pets"
+	response_help_simple = "pet"
+	. = ..()
+	response_help_continuous = old_help_continuous
+	response_help_simple = old_help_simple
 
 /datum/action/cooldown/toggle_hysteria
 	name = "Toggle Hysteria"
@@ -337,7 +347,7 @@
 	//if CONTAINED and lots of death before qliphoth triggers (TEMP)
 	if(IsContained() && (death_counter > 3)) // Omagah a lot of dead people!
 		BreachEffect() // We must help them!
-		datum_reference.qliphoth_meter = 0
+		datum_reference.SetQliphothMeter(0)
 	return TRUE
 
 /mob/living/simple_animal/hostile/abnormality/hatred_queen/proc/ArcanaBeats(target)
