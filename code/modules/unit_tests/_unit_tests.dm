@@ -77,6 +77,7 @@
 #include "reagent_recipe_collisions.dm"
 #include "regenerator.dm"
 #include "resist.dm"
+#include "safety_suppression.dm"
 #include "say.dm"
 #include "serving_tray.dm"
 #include "siunit.dm"

@@ -24,6 +24,8 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 	var/datum/action/innate/manager_track/follow
 	var/datum/action/innate/manager_camera_list/camera_list
 	var/datum/manager_camera_menu/camera_menu
+	var/datum/action/innate/manager_overview/overview_action
+	var/datum/manager_camera_menu/overview/overview_menu
 	var/ammo = 4
 	var/bullet_type = 0
 	var/command_type = 1
@@ -128,6 +130,8 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 	follow = new
 	camera_list = new
 	camera_menu = new(src)
+	overview_action = new
+	overview_menu = new(src)
 
 	command_cooldown = world.time
 	RegisterSignal(SSdcs, COMSIG_GLOB_MELTDOWN_START, PROC_REF(RechargeMeltdown))
@@ -137,6 +141,8 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 		current_user.unset_machine()
 	QDEL_NULL(camera_menu)
 	QDEL_NULL(camera_list)
+	QDEL_NULL(overview_menu)
+	QDEL_NULL(overview_action)
 	GLOB.lobotomy_devices -= src
 	return ..()
 
@@ -179,6 +185,11 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 		camera_list.Grant(user)
 		actions += camera_list
 
+	if(overview_action)
+		overview_action.target = src
+		overview_action.Grant(user)
+		actions += overview_action
+
 	if(swap)
 		swap.target = src
 		swap.Grant(user)
@@ -202,6 +213,8 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 /obj/machinery/computer/camera_advanced/manager/remove_eye_control(mob/living/user)
 	if(camera_menu)
 		SStgui.close_uis(camera_menu)
+	if(overview_menu)
+		SStgui.close_uis(overview_menu)
 	UnregisterSignal(user, list(COMSIG_MOB_CTRL_CLICKED, COMSIG_XENO_TURF_CLICK_ALT, COMSIG_MOB_SHIFTCLICKON, COMSIG_MOB_CTRLSHIFTCLICKON))
 	..()
 
@@ -641,6 +654,113 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 	if(!istype(console) || !console.camera_menu?.is_active(owner))
 		return
 	console.camera_menu.ui_interact(owner)
+
+/datum/manager_camera_menu/overview/ui_interact(mob/user, datum/tgui/ui)
+	if(!is_active(user))
+		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "ManagerOverview")
+		ui.open()
+
+/// The console may be outside camera coverage even when its cell is visible.
+/datum/manager_camera_menu/overview/proc/camera_turf(datum/abnormality/abno)
+	for(var/atom/location as anything in list(abno.console, abno.camera))
+		if(QDELETED(location))
+			continue
+		var/turf/destination = get_turf(location)
+		if(!destination || (length(console.z_lock) && !(destination.z in console.z_lock)))
+			continue
+		if(GLOB.cameranet.checkTurfVis(destination))
+			return destination
+
+/datum/manager_camera_menu/overview/ui_data(mob/user)
+	var/list/data = list("meltdowns" = list())
+	if(!is_active(user))
+		return data
+
+	data["available_pe"] = SSlobotomy_corp.available_box
+	data["quota_progress"] = SSlobotomy_corp.available_box + SSlobotomy_corp.goal_boxes
+	data["quota_goal"] = SSlobotomy_corp.box_goal
+	data["quota_reached"] = SSlobotomy_corp.goal_reached
+	data["qliphoth_meter"] = SSlobotomy_corp.qliphoth_meter
+	data["qliphoth_max"] = SSlobotomy_corp.qliphoth_max
+	if(SSlobotomy_corp.next_ordeal && SSlobotomy_corp.qliphoth_state + 1 >= SSlobotomy_corp.next_ordeal_time)
+		data["next_ordeal"] = SSlobotomy_corp.next_ordeal.name
+		var/ordeal_level = SSlobotomy_corp.next_ordeal.level
+		if(!SSlobotomy_corp.BlitzActive() && ordeal_level > 0 && ordeal_level <= length(SSlobotomy_corp.ordeal_timelock))
+			data["ordeal_timelocked"] = SSlobotomy_corp.ordeal_timelock[ordeal_level] > ROUNDTIME
+
+	if(!SSabnormality_queue.rooms_start)
+		data["extraction_status"] = "Unavailable"
+	else if(!length(GLOB.abnormality_room_spawners))
+		data["extraction_status"] = "No empty containment cells"
+	else if(!ispath(SSabnormality_queue.queued_abnormality))
+		data["extraction_status"] = "Awaiting selection"
+	else if(SSabnormality_queue.next_abno_spawn == INFINITY)
+		data["extraction_status"] = "Preparing"
+	else
+		data["extraction_status"] = "Scheduled"
+		data["extraction_seconds"] = max(0, ceil((SSabnormality_queue.next_abno_spawn - world.time) / 10))
+
+	var/list/meltdowns = data["meltdowns"]
+	for(var/datum/abnormality/abno as anything in SSlobotomy_corp.all_abnormality_datums)
+		var/obj/machinery/computer/abnormality/work_console = abno.console
+		if(QDELETED(work_console) || !work_console.meltdown || work_console.datum_reference != abno)
+			continue
+		var/list/entry = list(
+			"id" = REF(work_console),
+			"name" = abno.current ? abno.GetName() : "Unknown abnormality",
+			"paused" = !!(work_console.machine_stat & (NOPOWER | BROKEN)) || !(work_console.datum_flags & DF_ISPROCESSING),
+		)
+		if(!entry["paused"])
+			entry["seconds"] = max(0, ceil(work_console.meltdown_time * SSmachines.wait / 10))
+		if(camera_turf(abno))
+			entry["ref"] = REF(abno)
+		meltdowns += list(entry)
+	return data
+
+/datum/manager_camera_menu/overview/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	if(action != "jump")
+		return
+	. = ..()
+	if(. || !is_active(usr))
+		return
+	var/datum/abnormality/abno = locate(params["ref"])
+	jump_to_meltdown(usr, abno)
+	return TRUE
+
+/datum/manager_camera_menu/overview/proc/jump_to_meltdown(mob/user, datum/abnormality/abno)
+	if(!is_active(user))
+		return FALSE
+	if(!(abno in SSlobotomy_corp.all_abnormality_datums) || QDELETED(abno.console) || \
+		!abno.console.meltdown || abno.console.datum_reference != abno)
+		to_chat(user, span_warning("That meltdown is no longer active."))
+		return FALSE
+	var/turf/destination = camera_turf(abno)
+	if(!destination)
+		to_chat(user, span_warning("That containment cell is no longer visible on camera."))
+		return FALSE
+	if(console.eyeobj.orbiting)
+		console.eyeobj.orbiting.end_orbit(console.eyeobj)
+	console.eyeobj.setLoc(destination)
+	return TRUE
+
+/datum/action/innate/manager_overview
+	name = "Facility Overview"
+	desc = "View facility progress, extraction status, and active meltdowns."
+	icon_icon = 'icons/obj/ordeal_monitor.dmi'
+	button_icon_state = "ordeal_monitor"
+
+/datum/action/innate/manager_overview/Activate()
+	var/obj/machinery/computer/camera_advanced/manager/console = target
+	if(!istype(console) || !console.overview_menu?.is_active(owner))
+		return
+	var/datum/tgui/open_ui = SStgui.get_open_ui(owner, console.overview_menu)
+	if(open_ui)
+		open_ui.close()
+		return
+	console.overview_menu.ui_interact(owner)
 
 	/*----------\
 	|Action Code|

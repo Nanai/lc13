@@ -1,6 +1,6 @@
 /datum/suppression/safety
 	name = SAFETY_CORE_SUPPRESSION
-	desc = "Regenerators will stop operating normally, all personnel will be healed after each meltdown instead.\n\
+	desc = "Regenerators will stop operating normally, personnel will recover brute, burn, toxin and sanity damage after each meltdown instead.\n\
 			Sleepers and EMAIS will be non-functional.\n\
 			Medi-pens will have a chance to malfunction and require a delay on each activation."
 	reward_text = "All regenerators will receive a permanent +3 boost to healing power."
@@ -35,7 +35,13 @@
 	for(var/mob/living/carbon/human/H in GLOB.human_list)
 		if(!H.ckey)
 			continue
-		H.adjustBruteLoss(-250)
-		H.adjustSanityLoss(-250)
-		to_chat(H, "<span class='notice'>You suddenly feel better!</span>")
+		HealOnMeltdown(H)
 	return
+
+/datum/suppression/safety/proc/HealOnMeltdown(mob/living/carbon/human/person)
+	person.adjustBruteLoss(-250)
+	person.adjustFireLoss(-250)
+	// Toxin-loving species invert adjustToxLoss, so set the damage directly.
+	person.setToxLoss(max(0, person.getToxLoss() - 250))
+	person.adjustSanityLoss(-250)
+	to_chat(person, "<span class='notice'>You suddenly feel better!</span>")
