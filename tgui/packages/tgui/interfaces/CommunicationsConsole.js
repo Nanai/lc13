@@ -324,7 +324,6 @@ const PageMain = props => {
   const [callingShuttle, setCallingShuttle] = useLocalState("calling_shuttle", false);
   const [messagingAssociates, setMessagingAssociates] = useLocalState("messaging_associates", false);
   const [messagingSector, setMessagingSector] = useLocalState("messaing_sector", null);
-  const [requestingNukeCodes, setRequestingNukeCodes] = useLocalState("requesting_nuke_codes", false);
 
   const [
     [showAlertLevelConfirm, confirmingAlertLevelTick],
@@ -459,8 +458,7 @@ const PageMain = props => {
           {!!canRequestNuke && <Button
             icon="radiation"
             content="Request Nuclear Authentication Codes"
-            disabled={!importantActionReady}
-            onClick={() => setRequestingNukeCodes(true)}
+            onClick={() => act("requestNukeCodes")}
           />}
 
           {!!emagged && <Button
@@ -481,20 +479,6 @@ const PageMain = props => {
           setMessagingAssociates(false);
           act("messageAssociates", {
             message,
-          });
-        }}
-      />}
-
-      {!!canRequestNuke && requestingNukeCodes && <MessageModal
-        label="Reason for requesting nuclear self-destruct codes"
-        notice="Misuse of the nuclear request system will not be tolerated under any circumstances. Transmission does not guarantee a response."
-        icon="bomb"
-        buttonText="Request Codes"
-        onBack={() => setRequestingNukeCodes(false)}
-        onSubmit={reason => {
-          setRequestingNukeCodes(false);
-          act("requestNukeCodes", {
-            reason,
           });
         }}
       />}

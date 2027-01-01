@@ -136,13 +136,13 @@
 	database_id = MEDAL_YIN_YANG
 	difficulty = ACHIEVEMENT_NORMAL
 
-/*
+
 /datum/award/achievement/lc13/extraction_survivor
 	name = "Long Expert"
 	desc = "Survive until extraction with Yin, Yang, Express Train to Hell & the fourth."
 	database_id = MEDAL_EXTRACTION_SURVIVOR
 	difficulty = ACHIEVEMENT_HARD
-*/
+
 
 //=================================
 // PROGRESSION ACHIEVEMENTS

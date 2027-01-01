@@ -236,17 +236,9 @@
 				return
 			SSshuttle.cancelEvac(usr)
 		if ("requestNukeCodes")
-			if (!authenticated_as_non_silicon_captain(usr))
+			if (!authenticated(usr))
 				return
-			if (!COOLDOWN_FINISHED(src, important_action_cooldown))
-				return
-			var/reason = trim(html_encode(params["reason"]), MAX_MESSAGE_LEN)
-			nuke_request(reason, usr)
-			to_chat(usr, "<span class='notice'>Request sent.</span>")
-			usr.log_message("has requested the nuclear codes from CentCom with reason \"[reason]\"", LOG_SAY)
-			priority_announce("The codes for the on-station nuclear self-destruct have been requested by [usr]. Confirmation or denial of this request will be sent shortly.", "Nuclear Self-Destruct Codes Requested", SSstation.announcer.get_rand_report_sound())
-			playsound(src, 'sound/machines/terminal_prompt.ogg', 50, FALSE)
-			COOLDOWN_START(src, important_action_cooldown, IMPORTANT_ACTION_COOLDOWN)
+			request_nuclear_authorization(usr)
 		if ("restoreBackupRoutingData")
 			if (!authenticated_as_non_silicon_captain(usr))
 				return
@@ -382,7 +374,7 @@
 				data["canMessageAssociates"] = FALSE
 				// Disable shuttle recall on rcorp_factory map
 				data["canRecallShuttles"] = (SSmaptype.maptype != "rcorp_factory") && !issilicon(user)
-				data["canRequestNuke"] = FALSE
+				data["canRequestNuke"] = can_request_nuclear_authorization(user)
 				data["canSendToSectors"] = FALSE
 				data["canSetAlertLevel"] = FALSE
 				data["canToggleEmergencyAccess"] = FALSE
@@ -402,7 +394,6 @@
 
 				if (authenticated_as_non_silicon_captain(user))
 					data["canMessageAssociates"] = TRUE
-					data["canRequestNuke"] = TRUE
 
 				if (can_send_messages_to_other_sectors(user))
 					data["canSendToSectors"] = TRUE

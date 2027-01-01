@@ -26,7 +26,8 @@
 	GLOB.lobotomy_devices -= src
 	return ..()
 
-/obj/machinery/computer/abnormality_auxiliary/proc/can_request_nuclear_authorization(mob/user)
+/// Shared by the auxiliary managerial console and the communications console
+/obj/machinery/computer/proc/can_request_nuclear_authorization(mob/user)
 	if(!ishuman(user) || user.stat != CONSCIOUS || user.mind?.assigned_role != "Manager")
 		return FALSE
 	if(!user.Adjacent(src) || !get_turf(user) || !SSticker.IsRoundInProgress() || SSlobotomy_corp.nuclear_authorization_code)
@@ -35,7 +36,7 @@
 		return FALSE
 	return SSbackground_music.has_aleph_breach(SSlobotomy_corp.all_abnormality_datums, SSbackground_music.uncontained_breaches, TRUE)
 
-/obj/machinery/computer/abnormality_auxiliary/proc/request_nuclear_authorization(mob/user)
+/obj/machinery/computer/proc/request_nuclear_authorization(mob/user)
 	if(!can_request_nuclear_authorization(user))
 		to_chat(user, span_warning("Nuclear authorization is unavailable: the Manager must be at the console, with no more than five living agents and an ALEPH breaching in the facility."))
 		return FALSE
@@ -59,7 +60,8 @@
 	SSlobotomy_corp.nuclear_authorization_code = bomb.r_code
 	playsound(destination, 'sound/magic/teleport_app.ogg', 75, TRUE)
 	to_chat(user, span_notice("Nuclear authorization granted. The authentication disk has been printed at the console."))
-	log_game("[key_name(user)] requested nuclear authorization at [loc_name(get_turf(src))].")
+	log_admin("[key_name(user)] generated nuclear authorization code [bomb.r_code] with [src] at [loc_name(get_turf(src))].")
+	message_admins("[ADMIN_LOOKUPFLW(user)] generated nuclear authorization code [bomb.r_code] with [src] at [ADMIN_VERBOSEJMP(src)].")
 	return TRUE
 
 /obj/machinery/computer/abnormality_auxiliary/ui_interact(mob/user, datum/tgui/ui)
