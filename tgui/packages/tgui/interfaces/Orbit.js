@@ -179,14 +179,6 @@ export const Orbit = props => {
             </Flex.Item>
           </Flex>
         </Section>
-        {manager_mode && (
-          <Box mb={1}>
-            Tracking follows the manager camera&apos;s usual restrictions.
-            {show_containment
-              ? " Green: contained. Red: breached."
-              : " Blue: status unavailable until Architect level 1."}
-          </Box>
-        )}
         {antagonists.length > 0 && (
           <Section title="Ghost-Visible Antagonists">
             {sortedAntagonists.map(([name, antags]) => (
