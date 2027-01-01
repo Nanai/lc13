@@ -200,6 +200,8 @@ GLOBAL_LIST_INIT(attribute_types, list(
 		if(!istype(atr))
 			continue
 		atr.level_limit = attribute_set
+		if(istype(atr, /datum/attribute/justice))
+			atr.level_limit += SSlobotomy_corp.justice_limit_bonus
 	return TRUE
 
 /mob/living/carbon/human/proc/adjust_attribute_limit(attribute_set)

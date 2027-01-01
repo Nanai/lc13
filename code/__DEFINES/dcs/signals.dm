@@ -1123,6 +1123,8 @@
 // Ordeal signals
 // When the ordeal ends; (/datum/ordeal)
 #define COMSIG_GLOB_ORDEAL_END "!ordeal_end"
+/// From /datum/ordeal/proc/Run(): (datum/ordeal/ordeal)
+#define COMSIG_GLOB_ORDEAL_START "!ordeal_start"
 
 // RCE signals
 // When the first resource well is activated

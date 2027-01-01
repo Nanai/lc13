@@ -17,6 +17,9 @@ GLOBAL_VAR_INIT(security_level, SEC_LEVEL_GREEN)
 		if("third warning")
 			level = SEC_LEVEL_DELTA
 
+	if(level == SEC_LEVEL_DELTA && GetCoreSuppression(/datum/suppression/discipline))
+		return
+
 	//Will not be announced if you try to set to the same level as it already is
 	if(level >= SEC_LEVEL_GREEN && level <= SEC_LEVEL_DELTA && level != GLOB.security_level)
 		switch(level)

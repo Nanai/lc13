@@ -152,6 +152,10 @@
 				return
 			if (GLOB.security_level == new_sec_level)
 				return
+			if (new_sec_level == SEC_LEVEL_DELTA && GetCoreSuppression(/datum/suppression/discipline))
+				to_chat(usr, "<span class='warning'>Third Warning is unavailable until the Disciplinary Core Suppression is over!</span>")
+				playsound(src, 'sound/machines/terminal_prompt_deny.ogg', 50, FALSE)
+				return
 
 			set_security_level(new_sec_level)
 
@@ -387,6 +391,7 @@
 				data["shuttleLastCalled"] = FALSE
 
 				data["alertLevel"] = get_security_level()
+				data["thirdWarningLocked"] = !!GetCoreSuppression(/datum/suppression/discipline)
 				data["authorizeName"] = authorize_name
 				data["canLogOut"] = !issilicon(user)
 				// Disable shuttle calling on rcorp_factory map

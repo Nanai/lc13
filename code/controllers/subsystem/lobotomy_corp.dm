@@ -103,6 +103,10 @@ SUBSYSTEM_DEF(lobotomy_corp)
 	var/lob_points = 2
 	/// Stats for Era/Do after an ordeal is done
 	var/ordeal_stats = 0
+	/// Added to the Justice limit whenever attribute limits are set
+	var/justice_limit_bonus = 0
+	/// Multiplier to the PE cost of E.G.O.
+	var/ego_cost_multiplier = 1
 
 	/// If TRUE - will not count deaths for auto restart
 	var/auto_restart_in_progress = FALSE
@@ -404,12 +408,15 @@ SUBSYSTEM_DEF(lobotomy_corp)
 		max_time = round(max_time * C.meltdown_time_multiplier)
 	var/list/computer_list = list()
 	var/list/meltdown_occured = list()
+	var/datum/suppression/discipline/D = GetCoreSuppression(/datum/suppression/discipline)
 	for(var/obj/machinery/computer/abnormality/cmp in shuffle(GLOB.lobotomy_devices))
 		if(!cmp.can_meltdown)
 			continue
 		if(cmp.meltdown || cmp.datum_reference.working)
 			continue
 		if(!cmp.datum_reference || !cmp.datum_reference.current)
+			continue
+		if(D && D.breach_target == cmp.datum_reference)
 			continue
 		if(!cmp.datum_reference.stupid && !cmp.datum_reference.current.IsContained()) // Does what the old check did, but allows it to be redefined by abnormalities that do so.
 			continue

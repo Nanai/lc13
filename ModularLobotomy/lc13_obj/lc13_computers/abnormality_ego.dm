@@ -75,7 +75,7 @@
 			if(A.threat_level != selected_level[user.ckey])
 				continue
 			dat += "[A.name] ([A.stored_boxes] PE):<br>"
-			var/mult = 1
+			var/mult = SSlobotomy_corp.ego_cost_multiplier
 			if(user.mind?.assigned_role == "Extraction Officer")
 				if (GetFacilityUpgradeValue(UPGRADE_EXTRACTION_2))
 					mult *= 0.85
@@ -114,7 +114,7 @@
 
 	// Offer a 15% discount to EOs using the console
 	var/user_is_extraction_specialist = (user.mind?.assigned_role == "Extraction Officer")
-	var/mult = 1
+	var/mult = SSlobotomy_corp.ego_cost_multiplier
 	if(user_is_extraction_specialist)
 		if(GetFacilityUpgradeValue(UPGRADE_EXTRACTION_2))
 			mult *= UPGRADE_EXTRACTION_2_PRICE_MULT // 15% off
@@ -326,9 +326,9 @@
 	data["abnormalities"] = list() // List of Abnormalities, including some basic info and their E.G.O.
 	data["log"] = list() // List of E.G.O. purchase logs, for *accountability* (see: lynching).
 	data["selected_level"] = selected_level[user.ckey]
-	data["user_price_multiplier"] = 1 // Change E.G.O. display prices based on this value.
+	data["user_price_multiplier"] = SSlobotomy_corp.ego_cost_multiplier // Change E.G.O. display prices based on this value.
 	if(user.mind?.assigned_role == "Extraction Officer" && GetFacilityUpgradeValue(UPGRADE_EXTRACTION_2)) // This is kinda sloppy, we should probably have a helper proc that gets discount values for an user, no?
-		data["user_price_multiplier"] = UPGRADE_EXTRACTION_2_PRICE_MULT
+		data["user_price_multiplier"] *= UPGRADE_EXTRACTION_2_PRICE_MULT
 
 	for(var/list/log in SSlobotomy_corp.ego_purchase_logs)
 		data["log"] += list(log)

@@ -21,11 +21,13 @@ const AlertButton = props => {
   const { alertLevel, setShowAlertLevelConfirm } = props;
 
   const thisIsCurrent = data.alertLevel === alertLevel;
+  const locked = alertLevel === "third warning" && !!data.thirdWarningLocked;
 
   return (
     <Button
       icon="exclamation-triangle"
       color={thisIsCurrent && "good"}
+      disabled={locked}
       content={capitalize(alertLevel)}
       onClick={() => {
         if (thisIsCurrent) {

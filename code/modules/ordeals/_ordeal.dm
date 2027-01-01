@@ -46,6 +46,7 @@
 	/// If dawn started - clear suppression options
 	if(level == 1 && !istype(SSlobotomy_corp.core_suppression))
 		SSlobotomy_corp.ResetPotentialSuppressions()
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_ORDEAL_START, src)
 	for(var/mob/player in GLOB.player_list)
 		if(player.client)
 			var/client/watcher = player.client
