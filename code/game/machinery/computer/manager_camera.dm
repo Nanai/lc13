@@ -34,8 +34,9 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 	//Used for limiting the amount of commands that can exist.
 	var/current_commands = 0
 	var/max_commands = 10
-	///Variable stolen from AI. Essential for tracking feature.
-	var/static/datum/trackable/track = new
+	var/mob/living/tracking_target
+	var/datum/movement_detector/tracking_detector
+	var/tracking_camera_move = FALSE
 	//Command Types sorted in order.
 	var/list/command_types = list(
 		/obj/effect/temp_visual/holo_command/command_move,
@@ -211,6 +212,7 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 	..()
 
 /obj/machinery/computer/camera_advanced/manager/remove_eye_control(mob/living/user)
+	stop_tracking()
 	if(camera_menu)
 		SStgui.close_uis(camera_menu)
 	if(overview_menu)
@@ -484,51 +486,87 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 \--------------------------------------------*/
 //Shows a list of creatures that can be tracked.
 /obj/machinery/computer/camera_advanced/manager/proc/TrackableCreatures()
-	track.initialized = TRUE
-	track.names.Cut()
-	track.namecounts.Cut()
-	track.humans.Cut()
-	track.others.Cut()
-
-	if(current_user.stat == DEAD)
+	var/list/humans = list()
+	var/list/others = list()
+	var/list/names = list()
+	if(!current_user || current_user.stat == DEAD)
 		return list()
 
 	for(var/i in GLOB.mob_living_list)
 		var/mob/living/L = i
 		if(L.stat == DEAD)
 			continue
-		if(!L.can_track(current_user))
+		if(!can_follow(L))
 			continue
 
-		var/name = L.name
-		if(name in track.names)
-			continue
+		var/base_name = L.name
+		var/name = base_name
+		var/name_number = 1
+		while(name in names)
+			name = "[base_name] ([++name_number])"
+		names[name] = TRUE
 
 		if(ishuman(L))
-			track.humans[name] = L
+			humans[name] = L
 		else
-			track.others[name] = L
+			others[name] = L
 
-	var/list/targets = sortList(track.humans) + sortList(track.others)
+	return sortList(humans) + sortList(others)
 
-	return targets
+/obj/machinery/computer/camera_advanced/manager/proc/can_follow(mob/living/target)
+	if(QDELETED(target) || !current_user || current_user.stat == DEAD || !eyeobj || \
+		eyeobj.eye_user != current_user || current_user.remote_control != eyeobj)
+		return FALSE
+	var/turf/target_turf = get_turf(target)
+	if(!target_turf || (length(z_lock) && !(target_turf.z in z_lock)))
+		return FALSE
+	return target.can_track(current_user)
 
 //Proc for following a target.
 /obj/machinery/computer/camera_advanced/manager/proc/MobTracking(mob/living/target)
 	if(!istype(target))
 		to_chat(current_user, span_warning("ERROR: Invalid Tracking Target."))
-		return
+		return FALSE
 
-	if(!target || !target.can_track(current_user))
+	if(!can_follow(target))
 		to_chat(current_user, span_warning("Target is not near any active cameras."))
-		return
+		return FALSE
 
+	stop_tracking()
+	tracking_target = target
+	tracking_detector = new(target, CALLBACK(src, PROC_REF(update_tracking)))
+	RegisterSignal(target, COMSIG_PARENT_QDELETING, PROC_REF(tracked_target_deleted))
+	RegisterSignal(eyeobj, COMSIG_MOVABLE_MOVED, PROC_REF(tracking_eye_moved))
+	update_tracking()
 	to_chat(current_user, span_notice("Now tracking [target.get_visible_name()] on camera."))
+	return TRUE
+
+/obj/machinery/computer/camera_advanced/manager/proc/update_tracking()
+	if(!can_follow(tracking_target))
+		if(current_user)
+			to_chat(current_user, span_warning("Target is no longer available for camera tracking."))
+		stop_tracking()
+		return
+	tracking_camera_move = TRUE
+	eyeobj.setLoc(get_turf(tracking_target))
+	tracking_camera_move = FALSE
+
+/obj/machinery/computer/camera_advanced/manager/proc/tracking_eye_moved()
+	SIGNAL_HANDLER
+	if(!tracking_camera_move)
+		stop_tracking()
+
+/obj/machinery/computer/camera_advanced/manager/proc/tracked_target_deleted()
+	SIGNAL_HANDLER
+	stop_tracking()
+
+/obj/machinery/computer/camera_advanced/manager/proc/stop_tracking()
+	if(tracking_target)
+		UnregisterSignal(tracking_target, COMSIG_PARENT_QDELETING)
 	if(eyeobj)
-		//Orbit proc is essentially follow.
-		eyeobj.orbit(target)
-	else
-		to_chat(current_user, span_notice("ERROR: Camera Eye Unresponsive."))
+		UnregisterSignal(eyeobj, COMSIG_MOVABLE_MOVED)
+	QDEL_NULL(tracking_detector)
+	tracking_target = null
 
 /datum/manager_camera_menu
 	var/obj/machinery/computer/camera_advanced/manager/console
@@ -637,11 +675,19 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 			return TRUE
 		if("orbit")
 			var/mob/living/target = locate(params["ref"])
-			if(!(target in GLOB.mob_living_list) || !can_list(target, usr))
-				to_chat(usr, span_warning("That target is no longer visible on camera."))
-				return TRUE
-			console.MobTracking(target)
+			focus_target(usr, target)
 			return TRUE
+
+/datum/manager_camera_menu/proc/focus_target(mob/user, mob/living/target)
+	if(!is_active(user) || !(target in GLOB.mob_living_list) || !can_list(target, user))
+		to_chat(user, span_warning("That target is no longer visible on camera."))
+		return FALSE
+	if(console.can_follow(target))
+		return console.MobTracking(target)
+	console.stop_tracking()
+	console.eyeobj.setLoc(get_turf(target))
+	to_chat(user, span_notice("Camera moved to [target.get_visible_name()]. This target cannot be followed."))
+	return TRUE
 
 /datum/action/innate/manager_camera_list
 	name = "Camera Directory"
@@ -743,6 +789,7 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 		return FALSE
 	if(console.eyeobj.orbiting)
 		console.eyeobj.orbiting.end_orbit(console.eyeobj)
+	console.stop_tracking()
 	console.eyeobj.setLoc(destination)
 	return TRUE
 
@@ -966,25 +1013,16 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 	button_icon_state = "meson"
 
 /datum/action/innate/manager_track/Activate()
-	if(!target || !isliving(owner))
+	var/obj/machinery/computer/camera_advanced/manager/console = target
+	if(!istype(console) || !console.camera_menu?.is_active(owner))
 		return
-	var/mob/living/C = owner
-	var/mob/camera/ai_eye/remote/xenobio/E = C.remote_control
-	var/obj/machinery/computer/camera_advanced/manager/X = E.origin
-
-	var/target_name = input(C, "Choose who you want to track", "Tracking") as null|anything in X.TrackableCreatures()
-	///Complicated stuff
-	var/list/trackeable = list()
-	trackeable += X.track.humans + X.track.others
-	var/list/targets = list()
-	for(var/I in trackeable)
-		var/mob/M = trackeable[I]
-		if(M.name == target_name)
-			targets += M
-	if(name == target_name)
-		targets += src
-	if(targets.len)
-		X.MobTracking(pick(targets))
+	var/list/targets = console.TrackableCreatures()
+	if(!length(targets))
+		to_chat(owner, span_warning("There are no creatures available to follow."))
+		return
+	var/target_name = input(owner, "Choose who you want to track", "Tracking") as null|anything in targets
+	if(target_name && console.camera_menu?.is_active(owner))
+		console.MobTracking(targets[target_name])
 
 //TODO:
 // Due to the sephirah console being a weaker form of manager console
