@@ -46,6 +46,8 @@
 	SSlobotomy_corp.NewAbnormality(abno_datum)
 
 GLOBAL_LIST_EMPTY(abnormality_room_spawners)
+/// Every region that had a room spawner, including regions that have since filled up
+GLOBAL_LIST_EMPTY(abnormality_room_regions)
 
 // Room spawner for abnormalities
 /obj/effect/spawner/abnormality_room
@@ -58,6 +60,8 @@ GLOBAL_LIST_EMPTY(abnormality_room_spawners)
 	invisibility = INVISIBILITY_ABSTRACT
 	resistance_flags = INDESTRUCTIBLE | LAVA_PROOF | FIRE_PROOF | UNACIDABLE | ACID_PROOF
 	var/global/datum/map_template/abnormality_room/template
+	/// Last part of the area type, so a department's hallway and main room count as one region
+	var/region
 
 /obj/effect/spawner/abnormality_room/Initialize()
 	..()
@@ -67,6 +71,11 @@ GLOBAL_LIST_EMPTY(abnormality_room_spawners)
 	if(!template)
 		template = TRUE // to avoid generating it multiple times, since new() isn't instant
 		template = new(cache = TRUE)
+	var/area/room_area = get_area(src)
+	if(istype(room_area, /area/facility_hallway) || istype(room_area, /area/department_main))
+		var/list/path_parts = splittext("[room_area.type]", "/")
+		region = path_parts[length(path_parts)]
+		GLOB.abnormality_room_regions |= region
 	GLOB.abnormality_room_spawners += src
 
 /obj/effect/spawner/abnormality_room/proc/SpawnRoom()

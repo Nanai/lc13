@@ -212,6 +212,8 @@
 /mob/living/simple_animal/hostile/ordeal/violet_midnight/Initialize()
 	. = ..()
 	ability_cooldown = world.time + rand(5 SECONDS, ability_cooldown_time)
+	maxHealth = min(5000 + 1000 * length(AllLivingAgents(TRUE)), 15000)
+	health = maxHealth
 	retaliation_health = maxHealth * 0.7
 
 /mob/living/simple_animal/hostile/ordeal/violet_midnight/Destroy()

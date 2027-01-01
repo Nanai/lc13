@@ -65,6 +65,7 @@
 	grunts_per_pack = clamp(floor(grunts_per_pack), initial(grunts_per_pack), max_cap_grunts_per_pack)
 	pack_amount = clamp(floor(pack_amount), initial(pack_amount), max_cap_packs)
 	special_chance = clamp(special_chance, initial(special_chance), max_cap_special_chance)
+	AdjustSquads()
 
 	var/list/available_locs = GLOB.xeno_spawn.Copy()
 	var/commander_amount = LAZYLEN(commander_types)
@@ -86,6 +87,9 @@
 			commander.ordeal_reference = src
 		DeploySquad(T, grunts_per_pack)
 
+/// Override to change squad composition once the per-agent scaling has been applied
+/datum/ordeal/indigo_specials/proc/AdjustSquads()
+	return
 
 /datum/ordeal/indigo_specials/proc/DeploySquad(turf/T, spawn_amount)
 	var/list/deployment_area = DeploymentZone(T, TRUE)
@@ -155,17 +159,35 @@
 	// Variant sweepers are rarer in the Dusk than in the Noon.
 	max_specials = 0
 	special_chance = 10
-	grunts_per_pack = 4
 	pack_amount = 4
 
 	max_specials_per_agent = 0.5
 	special_chance_per_agent = 10
-	grunts_per_agent = 0.20
 	packs_per_agent = 0
 
-	max_cap_grunts_per_pack = 7 // At most, 7 grunts at 15 Agents.
 	max_cap_specials_per_pack = 3 // At most, 3 specials at 6 Agents.
 	max_cap_special_chance = 80 // At most, 80% special chance at 8 Agents.
+
+/// Both the number of commanders and the size of their squads scale with agents
+/datum/ordeal/indigo_specials/indigo_dusk/AdjustSquads()
+	var/commander_count = 4
+	switch(scaling)
+		if(0 to 2)
+			commander_count = 2
+			grunts_per_pack = 2
+		if(3 to 4)
+			commander_count = 2
+			grunts_per_pack = 3
+		if(5 to 7)
+			commander_count = 3
+			grunts_per_pack = 3
+		if(8 to 10)
+			grunts_per_pack = 3
+		else
+			grunts_per_pack = 4
+	// Which commanders show up is random
+	while(length(commander_types) > commander_count)
+		pick_n_take(commander_types)
 
 // Midnight
 /datum/ordeal/boss/indigo_midnight

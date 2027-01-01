@@ -27,6 +27,8 @@ SUBSYSTEM_DEF(abnormality_queue)
 	var/list/possible_abnormalities = alist(ZAYIN_LEVEL = list(), TETH_LEVEL = list(), HE_LEVEL = list(), WAW_LEVEL = list(), ALEPH_LEVEL = list())
 	/// Amount of abnormality room spawners at the round-start.
 	var/rooms_start = 0
+	/// Region the manager wants queue arrivals to appear in. Null means any region
+	var/preferred_region
 	/// Amount of times PostSpawn() proc has been called. Kept separate from times_fired because admins love to call fire() manually
 	var/spawned_abnos = 0
 	/// When an abnormality spawns, the time it spawned is here. Purelly used for sephirahs TGUI console
@@ -65,7 +67,16 @@ SUBSYSTEM_DEF(abnormality_queue)
 	if(world.time >= next_abno_spawn)
 		SpawnAbno()
 
-/datum/controller/subsystem/abnormality_queue/proc/SpawnAbno()
+/datum/controller/subsystem/abnormality_queue/proc/GetFreeRooms(region)
+	if(!region)
+		return GLOB.abnormality_room_spawners
+	. = list()
+	for(var/obj/effect/spawner/abnormality_room/room in GLOB.abnormality_room_spawners)
+		if(room.region == region)
+			. += room
+
+/// use_preference is FALSE for arrivals that did not come from the queue, such as cores and events
+/datum/controller/subsystem/abnormality_queue/proc/SpawnAbno(use_preference = TRUE)
 	// Earlier in the game, abnormalities will spawn faster and then slow down a bit
 	previous_abno_spawn = world.time
 	next_abno_spawn = world.time + next_abno_spawn_time + ((min(16, spawned_abnos) - 6) * 9) SECONDS
@@ -73,9 +84,15 @@ SUBSYSTEM_DEF(abnormality_queue)
 	if(!length(GLOB.abnormality_room_spawners))
 		return
 
-	var/obj/effect/spawner/abnormality_room/choice = pick(GLOB.abnormality_room_spawners)
+	var/list/rooms = use_preference ? GetFreeRooms(preferred_region) : GLOB.abnormality_room_spawners
+	if(!length(rooms))
+		rooms = GLOB.abnormality_room_spawners
+	var/obj/effect/spawner/abnormality_room/choice = pick(rooms)
 	if(istype(choice) && ispath(queued_abnormality))
 		choice.SpawnRoom()
+
+	if(preferred_region && !length(GetFreeRooms(preferred_region)))
+		preferred_region = null
 
 	if(fucked_it_lets_rolled)
 		for(var/obj/machinery/computer/abnormality_queue/Q in GLOB.lobotomy_devices)

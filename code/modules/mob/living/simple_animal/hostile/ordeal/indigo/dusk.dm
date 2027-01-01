@@ -171,11 +171,13 @@
 	/// How many deciseconds between trash disposal hits? Reduced by 1 decisecond on each hit.
 	var/time_between_trash_disposal_hits = 1 SECONDS
 	/// How many times should we smack the target in Trash Disposal?
-	var/max_trash_disposal_hits = 8
+	var/max_trash_disposal_hits = 5
 	/// Are we currently performing Trash Disposal? Do not mistake for special_ability_activated: that controls whether we're in the middle of the lunge that starts it.
 	var/trash_disposal_active = FALSE
 	/// This is the amount of time the telegraph for Trash Disposal lasts, that is to say, how long a player has to dodge it.
 	var/trash_disposal_windup_duration = 2.1 SECONDS
+	/// How long before the leap the telegraph stops following its target.
+	var/trash_disposal_lock_duration = 0.6 SECONDS
 	/// How much damage needs to be taken by the commander to interrupt Trash Disposal? Can be interrupted in other ways, too.
 	var/trash_disposal_damagetaken_cap = 300
 	/// How much damage have we taken during Trash Disposal?
@@ -299,16 +301,24 @@
 	user.visible_message(span_userdanger("[user] prepares to leap at [victim]!"))
 	playsound(src, 'sound/abnormalities/crumbling/warning.ogg', 50, FALSE, 5)
 	walk_towards(warning, victim, 0.1 SECONDS) // This makes our warning move from the commander to the target.
-	addtimer(CALLBACK(src, PROC_REF(TelegraphFinale), victim, src), trash_disposal_windup_duration)
+	addtimer(CALLBACK(src, PROC_REF(TelegraphLock), victim, warning), trash_disposal_windup_duration - trash_disposal_lock_duration)
 
-/mob/living/simple_animal/hostile/ordeal/indigo_dusk/red/proc/TelegraphFinale(mob/living/victim, mob/living/user = src)
+/// The telegraph stops following the victim, giving them a moment to get out of it before we leap.
+/mob/living/simple_animal/hostile/ordeal/indigo_dusk/red/proc/TelegraphLock(mob/living/victim, obj/effect/temp_visual/trash_disposal_telegraph/warning)
+	var/turf/leap_turf = get_turf(victim)
+	if(!QDELETED(warning))
+		walk(warning, 0)
+		leap_turf = get_turf(warning)
+	addtimer(CALLBACK(src, PROC_REF(TelegraphFinale), victim, leap_turf), trash_disposal_lock_duration)
+
+/mob/living/simple_animal/hostile/ordeal/indigo_dusk/red/proc/TelegraphFinale(mob/living/victim, turf/leap_turf)
 	can_move = TRUE
 	can_act = TRUE
 	move_resist = initial(move_resist)
 
 	special_ability_activated = TRUE // While this is active, anyone we get thrown into is fair game for Trash Disposal.
-	user.throw_at(victim, 7, 5, src, FALSE)
-	user.visible_message(span_danger("[user] leaps at [victim]!"))
+	throw_at(leap_turf, 7, 5, src, FALSE)
+	visible_message(span_danger("[src] leaps at [victim]!"))
 	lunge_reset_timer = addtimer(CALLBACK(src, PROC_REF(StopLunging)), 2 SECONDS, TIMER_STOPPABLE) // Failsafe - resets our state if we miss.
 
 /// This proc is called once we successfully impact someone from our lunge. We pin them and begin the sequence of hits.
@@ -411,11 +421,11 @@
 		INVOKE_ASYNC(src, PROC_REF(TrashDisposalInitiate), what_did_we_just_hit, src)
 		special_ability_activated = FALSE
 		return
-	// If we didn't directly impact a living mob, check the turf we landed on and look for them there. (People could otherwise dodge by going prone if we don't do this.)
+	// If we didn't directly impact a living mob, check the turf we landed on for one. (People could otherwise dodge by going prone if we don't do this.)
 	else if(special_ability_activated)
 		var/turf/landing_zone = get_turf(src)
 		for(var/mob/living/L in landing_zone)
-			if(L == throwingdatum.target && !faction_check_mob(L, TRUE))
+			if(L.stat != DEAD && !faction_check_mob(L, TRUE))
 				INVOKE_ASYNC(src, PROC_REF(TrashDisposalInitiate), L, src)
 				special_ability_activated = FALSE
 				return
@@ -611,7 +621,7 @@
 	return ..()
 
 /mob/living/simple_animal/hostile/ordeal/indigo_dusk/white/ApplyBuffEffect(mob/living/simple_animal/hostile/ordeal/goon)
-	goon.GainPersistence(2) // Nanomachines, son. They harden in response to physical trauma...
+	goon.GainPersistence(1) // Nanomachines, son. They harden in response to physical trauma...
 
 	// Shorten combat ability cooldowns for Indigo Noon & Dusk allies. Ongoing cooldowns, that is.
 	switch(goon.type)

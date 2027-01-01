@@ -11,13 +11,14 @@ export const AbnormalityQueue = props => {
   } = data;
 
   const items = data.choices || [];
+  const regions = data.regions || [];
 
   return (
     <Window
       title="Abnormality Queue Console"
       width={360}
-      height={500}>
-      <Window.Content>
+      height={600}>
+      <Window.Content scrollable>
         <Flex direction="column" mb={1}>
           <Section
             title="Currently queued abnormality"
@@ -25,6 +26,22 @@ export const AbnormalityQueue = props => {
           ><Box as="span" color={data.colorcurrent}>[{threatcurrent}]</Box> {current}
           </Section>
         </Flex>
+        {regions.length > 0 && (
+          <Section title="Arrival region (empty rooms)">
+            <Button
+              content="Random"
+              selected={!data.region}
+              onClick={() => act("set_region", { region: null })} />
+            {regions.map(region => (
+              <Button
+                key={region.id}
+                content={region.name + " (" + region.free + ")"}
+                selected={data.region === region.id}
+                disabled={!region.free}
+                onClick={() => act("set_region", { region: region.id })} />
+            ))}
+          </Section>
+        )}
         <Section
           title="Available extraction options"
           scrollable>

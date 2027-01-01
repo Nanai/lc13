@@ -20,7 +20,7 @@ Something for a future refactor?
 		SweeperHealing(L.maxHealth*0.1)
 	// Feeding on a non-sweeper will give us 40% of our max health, capped at a flat 1500 (for the special case of the Matriarch).
 	else
-		SweeperHealing(min(maxHealth * 0.4), 1500)
+		SweeperHealing(min(maxHealth * 0.4, 1500))
 	L.gib()
 	return TRUE
 

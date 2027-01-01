@@ -83,7 +83,7 @@
 	sleep(3 SECONDS)
 	//FIXME: Causes a runtime for abnormalities with spawn disabled
 	SSabnormality_queue.queued_abnormality = contained_abno
-	SSabnormality_queue.SpawnAbno()
+	SSabnormality_queue.SpawnAbno(use_preference = FALSE)
 
 	log_admin("[key_name(usr)] has spawned [contained_abno].")
 	message_admins("[key_name(usr)] has spawned [contained_abno].")

@@ -12,7 +12,6 @@
 #define ALLIEDSWEEP_LIST 1
 #define DEPLOYEDGRUNT_LIST 2
 #define DEPLOYEDCOMMAND_LIST 3
-#define NITBCOMMAND_LIST 4
 
 //Because i need to quickly change all the sleeps if theres a optimization. -IP
 #define INDIGO_DELAY(B) SLEEP_CHECK_DEATH(B)
@@ -64,15 +63,6 @@
 	// Player scaling vars.
 	var/player_scaling = 1
 	var/player_scaling_health_per_player = 300
-	var/player_scaling_grunts_per_player = 1
-	var/player_scaling_commanders_per_player = 0.34
-
-	/// If we reach this amount of players, we will be spawning a ton of sweepers around the facility, not just as part of the Matriarch's retinue.
-	// The sweepers spawned by this won't automatically come to the Matriarch's aid, they patrol with their own commanders.
-	var/player_scaling_nitb_threshold = 4
-
-	var/nitb_cooldown = INFINITY
-	var/nitb_cooldown_duration = 5 MINUTES
 
 	/* ABILITY VARIABLES SECTION
 	!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -86,7 +76,7 @@
 
 	Support:
 		- Offensive Command, an ability from Commander Maria (BLACK Indigo Dusk). This makes all nearby allies move and attack faster and harder, making them appropiate threats for endgame.
-		- Persistent Command, an ability from Commander Adelheide (WHITE Indigo Dusk). This gives all nearby allies three stacks of Persistence and resets their combat ability cooldowns.
+		- Persistent Command, an ability from Commander Adelheide (WHITE Indigo Dusk). This gives all nearby allies a stack of Persistence and resets their combat ability cooldowns.
 		- Summon Sweepers, her own ability. It's self explanatory.  Will summon standard sweepers as well as variants. Later, able to also summon Indigo Dusks.
 	*/
 
@@ -261,7 +251,6 @@ Some other overrides like AttackingTarget() are in the Combat section instead.
 		/mob/living/simple_animal/hostile/ordeal/indigo_dusk/pale/retinue = 1,
 		)
 	AddComponent(/datum/component/ai_leadership/matriarch, units_to_add, 50) // This leadership component has some special behaviour. Check near the bottom of the file to find it.
-	nitb_cooldown = world.time + (nitb_cooldown_duration * 0.33)
 	HandlePlayerScaling(scaling_override)
 
 	// Give us three combat abilities and Summon Sweepers to begin with. We begin with half their cooldown ticked down.
@@ -286,8 +275,6 @@ Some other overrides like AttackingTarget() are in the Combat section instead.
 	// Small amount of extra wiggle room for triggering her ranged retaliation for more players
 	frustration_threshold += (bonus_health * 0.10)
 
-	// If the boss is deemed too easy, break open the safety glass to unleash "retinue size player scaling" (at the moment, only NitB is affected by player scaling)
-
 /mob/living/simple_animal/hostile/ordeal/indigo_midnight/Life()
 	. = ..()
 	if(!.) // Dead
@@ -301,8 +288,6 @@ Some other overrides like AttackingTarget() are in the Combat section instead.
 		LosePatience() // She can, sometimes, have a target while idle but far away from her target, causing her to not patrol towards them.
 
 	AttemptUseSupportAbility() // Try to use a support ability every once in a while. The proc we're calling checks if any are ready.
-	if(!weakened)
-		NightInTheBackstreets() // This has a cooldown, don't worry. It will also only trigger if the player scaling's hit a certain amount.
 
 /mob/living/simple_animal/hostile/ordeal/indigo_midnight/PostDamageReaction(damage_amount, damage_type, source, attack_type)
 	. = ..()
@@ -608,7 +593,7 @@ This is all code relating to Matriarch's combat abilities and auxiliary stuff fo
 		SweeperHealing(L.maxHealth*0.1)
 	// Feeding on a human will give us 40% of our max health, capped at a flat 1500, and increase belly scaling.
 	else
-		SweeperHealing(min(maxHealth * 0.4), 1500)
+		SweeperHealing(min(maxHealth * 0.4, 1500))
 		belly++
 		UpdateBellyScaling()
 	L.gib()
@@ -1211,7 +1196,7 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 			if(!final_deployment_turf)
 				final_deployment_turf = prospective_turf
 
-			var/commander_type = pick_n_take(ReturnTypeList(DEPLOYEDCOMMAND_LIST)) // We will place their type back into the available pool once they die
+			var/commander_type = pick_n_take(ReturnTypeList(DEPLOYEDCOMMAND_LIST)) // Each commander is only ever summoned once
 			new /obj/effect/specific_sweeper_spawn(final_deployment_turf, commander_type, src)
 
 	if(amount_grunts > 0)
@@ -1223,60 +1208,6 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 			var/grunt_type = pick(ReturnTypeList(DEPLOYEDGRUNT_LIST))
 			new /obj/effect/specific_sweeper_spawn(final_deployment_turf, grunt_type, src)
 
-
-/// Only called if we meet player_scaling_nitb_threshold
-/mob/living/simple_animal/hostile/ordeal/indigo_midnight/proc/NightInTheBackstreets()
-	if(player_scaling < player_scaling_nitb_threshold || nitb_cooldown > world.time || weakened)
-		return FALSE
-
-	// Stop her from trying to do NitB if she's not on the facility Z Level
-	var/turf/sample_dept_center = pick(GLOB.department_centers)
-	var/turf/our_turf = get_turf(src)
-	if(!(sample_dept_center) || (our_turf.z != sample_dept_center.z))
-		return FALSE
-
-	// If we have enough players, spawn Sweepers with a commander in a department center. They won't be bound to the Matriarch, but will still be part of the Ordeal.
-	// No limit on how many grunts there could be, by the way. As long as we need to spawn a NITB Commander, we spawn 'em.
-
-	var/required_amount_nitb_commanders = clamp(floor(player_scaling * player_scaling_commanders_per_player), 0, 4)
-	var/missing_commanders = required_amount_nitb_commanders - length(ReturnComponentList(NITBCOMMAND_LIST))
-	if(missing_commanders < 1)
-		return
-
-	nitb_cooldown = world.time + nitb_cooldown_duration
-	audible_message(span_userdanger("You hear a distant clamour as more Sweepers arrive in the facility."))
-	var/list/cloned_dept_centers = GLOB.department_centers.Copy()
-
-	for(var/i in 1 to missing_commanders)
-		var/nitb_commander_type = pick_n_take(ReturnTypeList(NITBCOMMAND_LIST))
-		if(!nitb_commander_type)
-			return // yeowch! out of commanders! we'd have to dupe one... nuh uh
-
-		var/turf/dept_center = pick_n_take(cloned_dept_centers)
-		if(!dept_center)
-			return // ????????????
-
-		var/nitb_grunts_amount = floor(player_scaling * player_scaling_grunts_per_player)
-		var/list/nitb_deployment_turfs = list()
-
-		for(var/turf/open/T2 in view(2, dept_center))
-			nitb_deployment_turfs |= T2
-
-		new /obj/effect/temp_visual/sweeper_squad_warning(dept_center)
-
-		for(var/j in 1 to nitb_grunts_amount)
-			var/turf/final_nitb_deploy_turf = pick_n_take(nitb_deployment_turfs)
-			if(!final_nitb_deploy_turf)
-				final_nitb_deploy_turf = dept_center
-
-			var/nitb_grunt_type = pick(list(
-				/mob/living/simple_animal/hostile/ordeal/indigo_noon,
-				/mob/living/simple_animal/hostile/ordeal/indigo_noon/lanky,
-				/mob/living/simple_animal/hostile/ordeal/indigo_noon/chunky,
-			))
-			new /obj/effect/specific_sweeper_spawn(final_nitb_deploy_turf, nitb_grunt_type, src, FALSE)
-
-		new /obj/effect/specific_sweeper_spawn(dept_center, nitb_commander_type, src, FALSE)
 
 // !!! Support abilities: Frenzy / Persistence !!!
 /mob/living/simple_animal/hostile/ordeal/indigo_midnight/proc/ActivateBuff(buff_type = null)
@@ -1301,7 +1232,7 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 						addtimer(CALLBACK(src, PROC_REF(RevertFrenzyBonus), goon), buff_duration)
 
 					if(SUPPORT_ABILITY_PERSISTENCE)
-						goon.GainPersistence(2) // Nanomachines, son. They harden in response to physical trauma...
+						goon.GainPersistence(1) // Nanomachines, son. They harden in response to physical trauma...
 
 						// Resets combat ability cooldowns for Indigo Noon & Dusk allies.
 						switch(goon.type)
@@ -1346,8 +1277,6 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 			. = M.deployed_grunts
 		if(DEPLOYEDCOMMAND_LIST)
 			. = M.deployed_commanders
-		if(NITBCOMMAND_LIST)
-			. = M.nitb_deployed_commanders
 
 //Returns lists from the leadership component
 /mob/living/simple_animal/hostile/ordeal/indigo_midnight/proc/ReturnTypeList(list_type)
@@ -1361,8 +1290,6 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 			. = M.retinue_grunt_types
 		if(DEPLOYEDCOMMAND_LIST)
 			. = M.retinue_commander_types
-		if(NITBCOMMAND_LIST)
-			. = M.nitb_commander_types
 
 /obj/effect/temp_visual/sweeper_squad_warning
 	name = "ominous warning"
@@ -1411,9 +1338,8 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 	var/datum/weakref/memory_of_a_matriarch
 	var/datum/component/ai_leadership/matriarch/her_divine_right_to_rule_all_sweepers
 	var/datum/ordeal/matriarch_ordeal_reference
-	var/should_bind_to_matriarch = TRUE
 
-/obj/effect/specific_sweeper_spawn/Initialize(mapload, type, mother, retinue = TRUE)
+/obj/effect/specific_sweeper_spawn/Initialize(mapload, type, mother)
 	. = ..()
 	if(!type || !ispath(type, /mob/living/simple_animal/hostile/ordeal) || !mother)
 		qdel(src)
@@ -1424,7 +1350,6 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 		her_divine_right_to_rule_all_sweepers = matriarch.GetComponent(/datum/component/ai_leadership/matriarch)
 		if(matriarch.ordeal_reference && (!matriarch.weakened))
 			matriarch_ordeal_reference = matriarch.ordeal_reference
-		should_bind_to_matriarch = retinue
 	addtimer(CALLBACK(src, PROC_REF(SpawnSweeper), type), 1 SECONDS)
 
 /obj/effect/specific_sweeper_spawn/Destroy()
@@ -1448,26 +1373,21 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 			new_neighbor.ordeal_reference = matriarch_ordeal_reference
 			LAZYOR(matriarch_ordeal_reference.ordeal_mobs, new_neighbor)
 
-		if(should_bind_to_matriarch)
-			LAZYOR(her_divine_right_to_rule_all_sweepers.allied_sweepers, new_neighbor)
-			her_divine_right_to_rule_all_sweepers.Recruit(new_neighbor) // Add to our Leadership component followers
+		LAZYOR(her_divine_right_to_rule_all_sweepers.allied_sweepers, new_neighbor)
+		her_divine_right_to_rule_all_sweepers.Recruit(new_neighbor) // Add to our Leadership component followers
 
 		if(istype(new_neighbor, /mob/living/simple_animal/hostile/ordeal/indigo_dusk))
 			var/mob/living/simple_animal/hostile/ordeal/indigo_dusk/favourite_child = new_neighbor
 			favourite_child.permitted_to_feast = FALSE // Disallow from eating human corpses, those are for the Matriarch
 			favourite_child.stat_attack = HARD_CRIT // They will go sicko mode on corpses they can't devour if we don't set this
 
-			if(should_bind_to_matriarch)
-				LAZYOR(her_divine_right_to_rule_all_sweepers.deployed_commanders, new_neighbor)
-			else
-				LAZYOR(her_divine_right_to_rule_all_sweepers.nitb_deployed_commanders, new_neighbor)
+			LAZYOR(her_divine_right_to_rule_all_sweepers.deployed_commanders, new_neighbor)
 		else
 			var/mob/living/simple_animal/hostile/ordeal/indigo_noon/less_favourite_child = new_neighbor
 			if(istype(less_favourite_child))
 				less_favourite_child.permitted_to_feast = FALSE // Disallow from eating human corpses, those are for the Matriarch
 				less_favourite_child.stat_attack = HARD_CRIT // They will go sicko mode on corpses they can't devour if we don't set this
-			if(should_bind_to_matriarch)
-				LAZYOR(her_divine_right_to_rule_all_sweepers.deployed_grunts, new_neighbor)
+			LAZYOR(her_divine_right_to_rule_all_sweepers.deployed_grunts, new_neighbor)
 
 	qdel(src)
 
@@ -1498,7 +1418,6 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 // It'd be more convenient to just set this var to false as they're spawned, but sadly they initialize with the component, and I'd rather not remove the component after it's already been created
 
 // Matriarch's basic sweeper summoning will summon these /retinue types and recruit them into her Leadership component, having them tag along with her for all her patrols.
-// However, Sweepers spawned as part of the NitB (>= 4 player scaling) will not be these retinue types, and will patrol on their own.
 
 // I understand it looks really strange to have 7 subtypes for this, but hey, the green ordeals do it too. It will also make it easier to rebalance them in the future.
 /mob/living/simple_animal/hostile/ordeal/indigo_dusk/red/retinue
@@ -1517,8 +1436,6 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 
 // A component subtype for some special behaviour I want in these Sweepers, since I'd rather not mess with the actual component itself.
 /datum/component/ai_leadership/matriarch
-	/// Holds the commanders we've deployed as part of the NitB
-	var/list/nitb_deployed_commanders = list()
 	/// List of all bound, spawned sweepers in our retinue
 	var/list/allied_sweepers = list()
 	/// List of just the bound retinue commanders
@@ -1527,7 +1444,7 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 	var/list/deployed_grunts = list()
 	//Things we applied signals to
 	var/list/signal_holders = list()
-	/// Types of available commanders to spawn for our retinue. We will pick n take out of this list to avoid duplicates, we will replenish it when they die.
+	/// Types of available commanders to spawn for our retinue. We will pick n take out of this list, so dead commanders stay dead.
 	var/list/retinue_commander_types = list(
 		/mob/living/simple_animal/hostile/ordeal/indigo_dusk/red/retinue,
 		/mob/living/simple_animal/hostile/ordeal/indigo_dusk/white/retinue,
@@ -1541,15 +1458,6 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 		/mob/living/simple_animal/hostile/ordeal/indigo_noon/chunky/retinue,
 	)
 	// Technically, we could get away with just using 1 list here and deriving how many commanders/grunts there are with a for loop and istype check, but I'd rather not?
-
-	/// Types of commanders that can be spawned for the NitB player scaling mechanic. We are also gonna pick n take out of this one to avoid duplicates...
-	// Mainly to avoid a situation where 3 Marias spawn and give the sweepers 0 move delay (lol)
-	var/list/nitb_commander_types = list(
-		/mob/living/simple_animal/hostile/ordeal/indigo_dusk/red,
-		/mob/living/simple_animal/hostile/ordeal/indigo_dusk/white,
-		/mob/living/simple_animal/hostile/ordeal/indigo_dusk/black,
-		/mob/living/simple_animal/hostile/ordeal/indigo_dusk/pale,
-	)
 
 
 // No longer disbands absent troops, just makes them meet up with the Matriarch. Everyone who doesn't have a target, actually.
@@ -1591,14 +1499,7 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 /datum/component/ai_leadership/matriarch/Disband(mob/living/L)
 	if(!L)
 		return
-	var/dead_type = L.type
-	if(ispath(dead_type, /mob/living/simple_animal/hostile/ordeal/indigo_dusk))
-		if(!(dead_type in nitb_deployed_commanders))
-			LAZYOR(retinue_commander_types, dead_type)
-		else
-			LAZYOR(nitb_commander_types, dead_type)
 	signal_holders -= L
-	nitb_deployed_commanders -= L
 	allied_sweepers -= L
 	deployed_commanders -= L
 	deployed_grunts -= L
@@ -1609,7 +1510,6 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 		Disband(L)
 	//Redundant but failsafe
 	LAZYCLEARLIST(signal_holders)
-	LAZYCLEARLIST(nitb_deployed_commanders)
 	LAZYCLEARLIST(allied_sweepers)
 	LAZYCLEARLIST(deployed_commanders)
 	LAZYCLEARLIST(deployed_grunts)
@@ -1628,6 +1528,5 @@ This is all code relating to Matriarch's support abilities and sweeper summoning
 #undef ALLIEDSWEEP_LIST
 #undef DEPLOYEDGRUNT_LIST
 #undef DEPLOYEDCOMMAND_LIST
-#undef NITBCOMMAND_LIST
 
 #undef INDIGO_DELAY

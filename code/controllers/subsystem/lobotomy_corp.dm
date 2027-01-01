@@ -416,7 +416,7 @@ SUBSYSTEM_DEF(lobotomy_corp)
 			continue
 		if(!cmp.datum_reference || !cmp.datum_reference.current)
 			continue
-		if(D && D.breach_target == cmp.datum_reference)
+		if(D && (cmp.datum_reference in D.breach_targets))
 			continue
 		if(!cmp.datum_reference.stupid && !cmp.datum_reference.current.IsContained()) // Does what the old check did, but allows it to be redefined by abnormalities that do so.
 			continue

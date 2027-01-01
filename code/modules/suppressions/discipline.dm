@@ -2,7 +2,8 @@
 	name = DISCIPLINARY_CORE_SUPPRESSION
 	desc = "Third Warning cannot be declared. Abnormalities will breach as Dawn, Noon and Dusk ordeals begin. \
 			After Dawn, every meltdown also breaches a TETH abnormality. \
-			After Noon, that breach may be a HE abnormality instead."
+			After Noon, every meltdown breaches two TETH or HE abnormalities instead. \
+			The meltdown before Dusk will also breach a WAW abnormality."
 	reward_text = "Justice limits of all positions will be raised by 70. \
 			The PE cost of all E.G.O. will be halved. \
 			The manager console will regenerate a bullet every 60 seconds."
@@ -11,8 +12,12 @@
 			Abnormalities will begin breaching containment."
 	/// Threat levels that can breach on a meltdown; Grows as ordeals begin
 	var/list/meltdown_breach_levels = list()
-	/// Abnormality picked to breach on the current meltdown, so that it is not also picked to melt down
-	var/datum/abnormality/breach_target
+	/// How many abnormalities of those levels breach on each meltdown
+	var/meltdown_breach_count = 1
+	/// Set once the extra WAW breach before Dusk has happened
+	var/dusk_warning_breached = FALSE
+	/// Abnormalities picked to breach on the current meltdown, so that they are not also picked to melt down
+	var/list/breach_targets = list()
 
 /datum/suppression/discipline/Run(run_white = FALSE, silent = FALSE)
 	. = ..()
@@ -23,7 +28,7 @@
 
 /datum/suppression/discipline/End(silent = FALSE)
 	UnregisterSignal(SSdcs, list(COMSIG_GLOB_ORDEAL_START, COMSIG_GLOB_MELTDOWN_START))
-	breach_target = null
+	breach_targets.Cut()
 
 	SSlobotomy_corp.justice_limit_bonus += 70
 	for(var/mob/living/carbon/human/H in GLOB.human_list)
@@ -52,6 +57,7 @@
 			BreachRandomAbnormality(list(TETH_LEVEL))
 		if(2)
 			meltdown_breach_levels |= list(TETH_LEVEL, HE_LEVEL)
+			meltdown_breach_count = 2
 			BreachRandomAbnormality(list(HE_LEVEL))
 		if(3)
 			BreachRandomAbnormality(list(WAW_LEVEL))
@@ -59,15 +65,29 @@
 /// Sent before the meltdown abnormalities are picked. Ordeals replace the meltdown, and are handled above
 /datum/suppression/discipline/proc/OnQlipMeltdown(datum/source, ordeal = FALSE)
 	SIGNAL_HANDLER
-	breach_target = null
-	if(ordeal || !length(meltdown_breach_levels))
+	breach_targets.Cut()
+	if(ordeal)
 		return
-	breach_target = BreachRandomAbnormality(meltdown_breach_levels)
+	if(length(meltdown_breach_levels))
+		for(var/i in 1 to meltdown_breach_count)
+			var/datum/abnormality/target = BreachRandomAbnormality(meltdown_breach_levels)
+			if(target)
+				breach_targets += target
+
+	// Same condition as the "will trigger on the next meltdown" announcement
+	var/datum/ordeal/next = SSlobotomy_corp.next_ordeal
+	if(dusk_warning_breached || next?.level != 3 || SSlobotomy_corp.qliphoth_state + 1 < SSlobotomy_corp.next_ordeal_time)
+		return
+	var/datum/abnormality/waw_target = BreachRandomAbnormality(list(WAW_LEVEL))
+	if(waw_target)
+		breach_targets += waw_target
+		dusk_warning_breached = TRUE
 
 /// Breaches a random contained abnormality of one of the threat levels. Returns its datum, or null if there are none
 /datum/suppression/discipline/proc/BreachRandomAbnormality(list/threat_levels)
+	// A breach may sleep before leaving containment, so also skip those already picked
 	var/list/candidates = list()
-	for(var/datum/abnormality/abno in SSlobotomy_corp.all_abnormality_datums)
+	for(var/datum/abnormality/abno in SSlobotomy_corp.all_abnormality_datums - breach_targets)
 		var/mob/living/simple_animal/hostile/abnormality/current = abno.current
 		if(!(abno.threat_level in threat_levels) || !istype(current))
 			continue

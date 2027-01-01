@@ -24,6 +24,15 @@
 	var/list/data = list()
 	data["current"] = "ERROR - Please yell at coders"
 	data["enablehardcore"] = SSabnormality_queue.hardcore_roll_enabled
+	data["region"] = SSabnormality_queue.preferred_region
+	var/list/regions = list()
+	for(var/region in sortList(GLOB.abnormality_room_regions.Copy()))
+		regions += list(list(
+			"id" = region,
+			"name" = capitalize(region),
+			"free" = length(SSabnormality_queue.GetFreeRooms(region)),
+		))
+	data["regions"] = regions
 
 	if(!LAZYLEN(SSabnormality_queue.picking_abnormalities) && !ispath(SSabnormality_queue.queued_abnormality))
 		data["current"] = "ERROR - No data. Please try again later."
@@ -64,6 +73,16 @@
 	. = ..()
 	if(.)
 		return
+	// Checked before the lock, which only covers the choice of abnormality
+	if(action == "set_region")
+		var/region = params["region"]
+		if(region && !length(SSabnormality_queue.GetFreeRooms(region)))
+			to_chat(usr, span_warning("That region has no empty containment rooms."))
+			return TRUE
+		SSabnormality_queue.preferred_region = region
+		playsound(get_turf(src), 'sound/machines/terminal_prompt_confirm.ogg', 50, TRUE)
+		log_game("[usr] has set the abnormality arrival region to [region ? region : "random"].")
+		return TRUE
 	if(locked)
 		to_chat(usr, span_boldwarning("The selected Abnormality cannot be changed."))
 		playsound(get_turf(src), 'sound/machines/terminal_prompt_deny.ogg', 50, TRUE)
