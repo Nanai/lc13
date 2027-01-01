@@ -29,7 +29,10 @@
 /datum/suppression/extraction/proc/OnArbiterDeath(datum/source)
 	SIGNAL_HANDLER
 	UnregisterSignal(source, COMSIG_PARENT_QDELETING)
+	var/was_main_suppression = (SSlobotomy_corp.core_suppression == src)
 	End()
+	if(was_main_suppression)
+		SSlobotomy_corp.QueueAutomaticExtraCore(/datum/suppression/keter_day46)
 
 // The Arbiter mob
 /mob/living/simple_animal/hostile/megafauna/arbiter

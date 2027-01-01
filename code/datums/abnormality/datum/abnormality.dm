@@ -453,9 +453,23 @@
 	door.forceMove(target.door.drop_location())
 	target.door.forceMove(swap_turf)
 
+	var/list/swapped_cameras = list(camera, target.camera)
+	var/list/area_registered_cameras = list()
+	for(var/obj/machinery/camera/swapped_camera as anything in swapped_cameras)
+		GLOB.cameranet.removeCamera(swapped_camera)
+		if(swapped_camera.myarea && (swapped_camera in swapped_camera.myarea.cameras))
+			area_registered_cameras += swapped_camera
+			LAZYREMOVE(swapped_camera.myarea.cameras, swapped_camera)
+
 	swap_turf = camera.drop_location()
 	camera.forceMove(target.camera.drop_location())
 	target.camera.forceMove(swap_turf)
+
+	for(var/obj/machinery/camera/swapped_camera as anything in swapped_cameras)
+		swapped_camera.myarea = get_area(swapped_camera)
+		if(swapped_camera.myarea && (swapped_camera in area_registered_cameras))
+			LAZYADD(swapped_camera.myarea.cameras, swapped_camera)
+		GLOB.cameranet.addCamera(swapped_camera)
 
 	swap_turf = console.drop_location()
 	console.forceMove(target.console.drop_location())

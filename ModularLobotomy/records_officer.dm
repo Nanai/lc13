@@ -138,7 +138,10 @@
 		attributes[attribute_name] = list(attribute.level, attribute.level_limit, attribute.level_lower_limit)
 	stored_agent_data["attributes"] = attributes
 	capture_gifts(agent)
-	stored_agent_data["class_selected"] = (agent in GLOB.classed_up) || !!agent.mind?.agent_class
+	capture_agent_body_effects(agent, stored_agent_data)
+
+/proc/capture_agent_body_effects(mob/living/carbon/human/agent, list/snapshot)
+	snapshot["class_selected"] = (agent in GLOB.classed_up) || !!agent.mind?.agent_class
 	var/list/class_actions = list()
 	var/static/list/class_action_types = list(
 		/datum/action/cooldown/hunkerdown_agent, /datum/action/cooldown/parry,
@@ -160,7 +163,7 @@
 			"next_use_time" = action.next_use_time,
 			"key" = action.full_key,
 		))
-	stored_agent_data["class_actions"] = class_actions
+	snapshot["class_actions"] = class_actions
 	var/list/quirks = list()
 	for(var/datum/quirk/quirk as anything in agent.roundstart_quirks)
 		var/list/quirk_data = list("type" = quirk.type)
@@ -192,13 +195,13 @@
 				quirk_data["phobia_type"] = phobia.phobia_type
 				break
 			if(!agent.getorganslot(ORGAN_SLOT_BRAIN) && !quirk_data["phobia_type"])
-				var/list/previous_quirks = stored_agent_data["quirks"]
+				var/list/previous_quirks = snapshot["quirks"]
 				for(var/list/previous_quirk as anything in previous_quirks)
 					if(previous_quirk["type"] == quirk.type)
 						quirk_data["phobia_type"] = previous_quirk["phobia_type"]
 						break
 		quirks += list(quirk_data)
-	stored_agent_data["quirks"] = quirks
+	snapshot["quirks"] = quirks
 
 /obj/item/agent_preservation_tool/proc/capture_gifts(mob/living/carbon/human/agent)
 	var/list/gifts = list()
@@ -407,7 +410,7 @@
 		SStgui.on_transfer(ghost, body)
 	agent_mind.transfer_to(body, !!ghost)
 	for(var/list/quirk_data as anything in quirks)
-		restore_quirk(body, quirk_data)
+		restore_agent_quirk(body, quirk_data)
 	var/list/gifts = stored_agent_data["gifts"]
 	for(var/list/gift_data as anything in gifts)
 		var/gift_type = gift_data["type"]
@@ -438,15 +441,14 @@
 			qdel(chooser)
 	if(agent_mind.agent_class)
 		apply_agent_class_modifiers(body, agent_mind.agent_class)
-	restore_class_actions(body, agent_mind)
+	restore_agent_class_actions(body, agent_mind, stored_agent_data["class_actions"])
 	body.updatehealth()
 	return body
 
-/obj/item/agent_preservation_tool/proc/restore_class_actions(mob/living/carbon/human/body, datum/mind/agent_mind)
+/proc/restore_agent_class_actions(mob/living/carbon/human/body, datum/mind/agent_mind, list/class_actions)
 	var/list/available_actions = body.actions ? body.actions.Copy() : list()
 	for(var/datum/action/bound_action as anything in agent_mind.bound_action_list)
 		available_actions -= bound_action
-	var/list/class_actions = stored_agent_data["class_actions"]
 	for(var/list/action_data as anything in class_actions)
 		var/datum/action/cooldown/action
 		if(action_data["bound"])
@@ -471,7 +473,7 @@
 		else
 			action.Grant(body)
 
-/obj/item/agent_preservation_tool/proc/restore_quirk(mob/living/carbon/human/body, list/quirk_data)
+/proc/restore_agent_quirk(mob/living/carbon/human/body, list/quirk_data, restore_limb = TRUE)
 	var/quirk_type = quirk_data["type"]
 	var/datum/quirk/quirk = new quirk_type(body, FALSE, TRUE)
 	// These spawn hooks only apply lasting effects; they do not issue starting equipment.
@@ -496,7 +498,7 @@
 		prosthetic.limb_slot = quirk_data["limb_slot"]
 		prosthetic.slot_string = quirk_data["slot_string"]
 		var/limb_type = quirk_data["limb_type"]
-		if(ispath(limb_type, /obj/item/bodypart) && prosthetic.limb_slot)
+		if(restore_limb && ispath(limb_type, /obj/item/bodypart) && prosthetic.limb_slot)
 			var/obj/item/bodypart/old_limb = body.get_bodypart(prosthetic.limb_slot)
 			var/obj/item/bodypart/new_limb = new limb_type(body)
 			new_limb.replace_limb(body)
@@ -516,7 +518,13 @@
 		var/datum/quirk/tongue_tied/tongue_tied = quirk
 		tongue_tied.restore_tongue(body)
 	if(istype(quirk, /datum/quirk/phobia) && quirk_data["phobia_type"])
-		body.gain_trauma(new /datum/brain_trauma/mild/phobia(quirk_data["phobia_type"]), TRAUMA_RESILIENCE_ABSOLUTE)
+		var/found_phobia = FALSE
+		for(var/datum/brain_trauma/mild/phobia/phobia in body.get_traumas())
+			if(phobia.phobia_type == quirk_data["phobia_type"])
+				found_phobia = TRUE
+				break
+		if(!found_phobia)
+			body.gain_trauma(new /datum/brain_trauma/mild/phobia(quirk_data["phobia_type"]), TRAUMA_RESILIENCE_ABSOLUTE)
 	if(istype(quirk, /datum/quirk/fan_clown) || istype(quirk, /datum/quirk/fan_mime))
 		var/datum/atom_hud/fan = GLOB.huds[DATA_HUD_FAN]
 		fan.add_hud_to(body)

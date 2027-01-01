@@ -22,6 +22,8 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 	var/datum/action/innate/cyclecommand/cyclecommand
 	var/datum/action/innate/managercommand/command
 	var/datum/action/innate/manager_track/follow
+	var/datum/action/innate/manager_camera_list/camera_list
+	var/datum/manager_camera_menu/camera_menu
 	var/ammo = 4
 	var/bullet_type = 0
 	var/command_type = 1
@@ -124,11 +126,17 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 	cyclecommand = new
 	command = new
 	follow = new
+	camera_list = new
+	camera_menu = new(src)
 
 	command_cooldown = world.time
 	RegisterSignal(SSdcs, COMSIG_GLOB_MELTDOWN_START, PROC_REF(RechargeMeltdown))
 
 /obj/machinery/computer/camera_advanced/manager/Destroy()
+	if(current_user)
+		current_user.unset_machine()
+	QDEL_NULL(camera_menu)
+	QDEL_NULL(camera_list)
 	GLOB.lobotomy_devices -= src
 	return ..()
 
@@ -166,6 +174,11 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 		follow.Grant(user)
 		actions += follow
 
+	if(camera_list)
+		camera_list.target = src
+		camera_list.Grant(user)
+		actions += camera_list
+
 	if(swap)
 		swap.target = src
 		swap.Grant(user)
@@ -187,6 +200,8 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 	..()
 
 /obj/machinery/computer/camera_advanced/manager/remove_eye_control(mob/living/user)
+	if(camera_menu)
+		SStgui.close_uis(camera_menu)
 	UnregisterSignal(user, list(COMSIG_MOB_CTRL_CLICKED, COMSIG_XENO_TURF_CLICK_ALT, COMSIG_MOB_SHIFTCLICKON, COMSIG_MOB_CTRLSHIFTCLICKON))
 	..()
 
@@ -501,6 +516,131 @@ GLOBAL_VAR_INIT(execution_enabled, FALSE)
 		eyeobj.orbit(target)
 	else
 		to_chat(current_user, span_notice("ERROR: Camera Eye Unresponsive."))
+
+/datum/manager_camera_menu
+	var/obj/machinery/computer/camera_advanced/manager/console
+
+/datum/manager_camera_menu/New(obj/machinery/computer/camera_advanced/manager/new_console)
+	. = ..()
+	console = new_console
+
+/datum/manager_camera_menu/Destroy()
+	SStgui.close_uis(src)
+	console = null
+	return ..()
+
+/datum/manager_camera_menu/proc/is_active(mob/user)
+	return !QDELETED(console) && !QDELETED(user) && user.stat == CONSCIOUS && \
+		console.current_user == user && console.eyeobj && console.eyeobj.eye_user == user && \
+		user.remote_control == console.eyeobj
+
+/datum/manager_camera_menu/ui_state(mob/user)
+	return GLOB.always_state
+
+/datum/manager_camera_menu/ui_status(mob/user, datum/ui_state/state)
+	return is_active(user) ? UI_INTERACTIVE : UI_CLOSE
+
+/datum/manager_camera_menu/ui_interact(mob/user, datum/tgui/ui)
+	if(!is_active(user))
+		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Orbit")
+		ui.open()
+
+/datum/manager_camera_menu/proc/can_list(mob/living/target, mob/user)
+	if(!istype(target) || QDELETED(target) || !isturf(target.loc))
+		return FALSE
+	if(target.client?.holder?.fakekey || target.alpha == 0 || target.invisibility > SEE_INVISIBLE_LIVING)
+		return FALSE
+	if(!target.mind && !target.ckey && !isbot(target) && !ismegafauna(target) && !isabnormalitymob(target))
+		return FALSE
+	if(SEND_SIGNAL(target, COMSIG_LIVING_CAN_TRACK, list(user)) & COMPONENT_CANT_TRACK)
+		return FALSE
+	var/turf/target_turf = target.loc
+	if(length(console.z_lock) && !(target_turf.z in console.z_lock))
+		return FALSE
+	if(GetCoreSuppression(/datum/suppression/information))
+		return FALSE
+	return GLOB.cameranet.checkTurfVis(target_turf)
+
+/datum/manager_camera_menu/ui_data(mob/user)
+	var/list/data = list(
+		"manager_mode" = TRUE,
+		"abnormalities" = list(),
+		"alive" = list(),
+		"dead" = list(),
+		"npcs" = list(),
+		"testrange" = list(),
+	)
+	if(!is_active(user))
+		return data
+
+	var/show_containment = !!GetFacilityUpgradeValue(UPGRADE_ARCHITECT_1)
+	data["show_containment"] = show_containment
+	var/list/testrange_mobs = SStestrange.test_range_living_threats + SStestrange.test_range_agents
+	var/list/used_names = list()
+	for(var/mob/living/target as anything in GLOB.mob_living_list)
+		if(!can_list(target, user))
+			continue
+		var/base_name = target.get_visible_name()
+		var/display_name = base_name
+		var/name_number = 1
+		while(display_name in used_names)
+			display_name = "[base_name] ([++name_number])"
+		used_names[display_name] = TRUE
+		var/list/entry = list("name" = display_name, "ref" = REF(target))
+		if(isabnormalitymob(target))
+			var/mob/living/simple_animal/hostile/abnormality/abno = target
+			entry["is_abnormality"] = TRUE
+			if(show_containment)
+				entry["is_contained"] = abno.IsContained()
+		var/category
+		if(target in testrange_mobs)
+			category = "testrange"
+		else if(isabnormalitymob(target))
+			var/mob/living/simple_animal/hostile/abnormality/abno = target
+			if(abno.can_spawn)
+				category = "abnormalities"
+			else
+				category = "npcs"
+		else if(target.stat == DEAD)
+			category = "dead"
+		else if(!target.mind)
+			category = "npcs"
+		else
+			category = "alive"
+		var/list/category_entries = data[category]
+		category_entries += list(entry)
+	return data
+
+/datum/manager_camera_menu/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(. || !is_active(usr))
+		return
+	switch(action)
+		if("refresh")
+			SStgui.update_uis(src)
+			return TRUE
+		if("orbit")
+			var/mob/living/target = locate(params["ref"])
+			if(!(target in GLOB.mob_living_list) || !can_list(target, usr))
+				to_chat(usr, span_warning("That target is no longer visible on camera."))
+				return TRUE
+			console.MobTracking(target)
+			return TRUE
+
+/datum/action/innate/manager_camera_list
+	name = "Camera Directory"
+	desc = "View camera-visible personnel and abnormalities and track them where possible."
+	icon_icon = 'icons/mob/actions/actions_silicon.dmi'
+	button_icon_state = "camera_jump"
+
+/datum/action/innate/manager_camera_list/Activate()
+	var/obj/machinery/computer/camera_advanced/manager/console = target
+	if(!istype(console) || !console.camera_menu?.is_active(owner))
+		return
+	console.camera_menu.ui_interact(owner)
 
 	/*----------\
 	|Action Code|

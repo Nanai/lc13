@@ -307,10 +307,35 @@
 	for(var/trait in slotted_brain.initial_traits)
 		if(trait in job_traits)
 			ADD_TRAIT(H, trait, JOB_TRAIT)
+	var/list/body_effects = slotted_brain.body_effects
+	if(H.mind && body_effects && body_effects["mind"] == H.mind)
+		var/list/attribute_limits = body_effects["attribute_limits"]
+		for(var/attribute_name in attribute_limits)
+			var/datum/attribute/attribute = H.attributes[attribute_name]
+			var/list/limits = attribute_limits[attribute_name]
+			attribute.level_limit = limits[1]
+			attribute.level_lower_limit = limits[2]
 	H.adjust_attribute_level(FORTITUDE_ATTRIBUTE, slotted_brain.stored_fortitude)
 	H.adjust_attribute_level(PRUDENCE_ATTRIBUTE, slotted_brain.stored_prudence)
 	H.adjust_attribute_level(TEMPERANCE_ATTRIBUTE, slotted_brain.stored_temperance)
 	H.adjust_attribute_level(JUSTICE_ATTRIBUTE, slotted_brain.stored_justice)
+
+	if(H.mind && body_effects && body_effects["mind"] == H.mind)
+		if(slotted_brain.facility_department)
+			apply_agent_department_trait(H, slotted_brain.facility_department)
+		var/list/quirks = body_effects["quirks"]
+		for(var/list/quirk_data as anything in quirks)
+			var/quirk_type = quirk_data["type"]
+			if(!ispath(quirk_type, /datum/quirk) || (ispath(quirk_type, /datum/quirk/junkie) && !ispath(quirk_data["reagent_type"], /datum/reagent)))
+				stack_trace("Invalid torso fabricator quirk backup for [H.real_name]: [quirk_type]")
+				continue
+			restore_agent_quirk(H, quirk_data, FALSE)
+		if(body_effects["class_selected"])
+			GLOB.classed_up |= H
+		if(H.mind.agent_class)
+			apply_agent_class_modifiers(H, H.mind.agent_class)
+		restore_agent_class_actions(H, H.mind, body_effects["class_actions"])
+		H.updatehealth()
 
 	//YOU DIDNT PAY FOR PREMIUM SO WE ARE MAKING YOUR BODY WORSE
 	if(biotype == 2)
@@ -356,6 +381,8 @@
 	var/stored_prudence = 0
 	var/stored_temperance = 0
 	var/stored_justice = 0
+	var/facility_department
+	var/list/body_effects
 
 /obj/item/organ/brain/Remove(mob/living/carbon/C, special = 0, no_id_transfer = FALSE)
 	if(C)
@@ -363,6 +390,16 @@
 		stored_prudence = get_raw_level(C, PRUDENCE_ATTRIBUTE)
 		stored_temperance = get_raw_level(C, TEMPERANCE_ATTRIBUTE)
 		stored_justice = get_raw_level(C, JUSTICE_ATTRIBUTE)
+		body_effects = null
+		if(ishuman(C) && C.mind && !no_id_transfer)
+			var/mob/living/carbon/human/human = C
+			body_effects = list("mind" = human.mind)
+			var/list/attribute_limits = list()
+			for(var/attribute_name in human.attributes)
+				var/datum/attribute/attribute = human.attributes[attribute_name]
+				attribute_limits[attribute_name] = list(attribute.level_limit, attribute.level_lower_limit)
+			body_effects["attribute_limits"] = attribute_limits
+			capture_agent_body_effects(human, body_effects)
 	. = ..()
 
 /datum/job/after_spawn(mob/living/H, mob/M, latejoin = FALSE)

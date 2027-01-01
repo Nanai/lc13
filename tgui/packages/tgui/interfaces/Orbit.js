@@ -11,6 +11,10 @@ const searchFor = searchText => createSearch(searchText, thing => thing.name);
 
 const compareString = (a, b) => a < b ? -1 : a > b;
 
+const abnormalityColor = (thing, showContainment) => (
+  !showContainment ? "blue" : thing.is_contained ? "green" : "red"
+);
+
 const compareNumberedText = (a, b) => {
   const aName = a.name;
   const bName = b.name;
@@ -35,15 +39,17 @@ const compareNumberedText = (a, b) => {
 
 const BasicSection = props => {
   const { act } = useBackend();
-  const { searchText, source, title } = props;
+  const { managerMode, searchText, showContainment, source, title } = props;
   const things = source.filter(searchFor(searchText));
   things.sort(compareNumberedText);
   return source.length > 0 && (
     <Section title={`${title} - (${source.length})`}>
       {things.map(thing => (
         <Button
-          key={thing.name}
+          key={thing.ref}
           content={thing.name}
+          color={managerMode && thing.is_abnormality
+            ? abnormalityColor(thing, showContainment) : undefined}
           onClick={() => act("orbit", {
             ref: thing.ref,
           })} />
@@ -82,12 +88,14 @@ export const Orbit = props => {
   const {
     abnormalities, // LOBOTOMYCORPORATION ADDITION -- Abnormalities
     alive,
-    antagonists,
+    antagonists = [],
     auto_observe,
     dead,
-    ghosts,
-    misc,
+    ghosts = [],
+    manager_mode,
+    misc = [],
     npcs,
+    show_containment,
     testrange, // LOBOTOMYCORPORATION ADDITION -- Test Range Threats & Agents
   } = data;
 
@@ -107,10 +115,13 @@ export const Orbit = props => {
   });
 
   const orbitMostRelevant = searchText => {
-    for (const source of [
+    const sources = manager_mode ? [
+      alive, abnormalities, testrange, dead, npcs,
+    ] : [
       sortedAntagonists.map(([_, antags]) => antags),
       alive, ghosts, dead, npcs, misc,
-    ]) {
+    ];
+    for (const source of sources) {
       const member = source
         .filter(searchFor(searchText))
         .sort(compareNumberedText)[0];
@@ -123,7 +134,7 @@ export const Orbit = props => {
 
   return (
     <Window
-      title="Orbit"
+      title={manager_mode ? "Camera Directory" : "Orbit"}
       width={350}
       height={700}>
       <Window.Content scrollable>
@@ -147,15 +158,17 @@ export const Orbit = props => {
               <Divider vertical />
             </Flex.Item>
             <Flex.Item>
-              <Button
-                inline
-                color="transparent"
-                tooltip={multiline`Toggle Auto-Observe. When active, you'll
-                see the UI / full inventory of whoever you're orbiting. Neat!`}
-                tooltipPosition="bottom-left"
-                selected={auto_observe}
-                icon={auto_observe ? "toggle-on" : "toggle-off"}
-                onClick={() => act("toggle_observe")} />
+              {!manager_mode && (
+                <Button
+                  inline
+                  color="transparent"
+                  tooltip={multiline`Toggle Auto-Observe. When active, you'll
+                  see the UI / full inventory of whoever you're orbiting. Neat!`}
+                  tooltipPosition="bottom-left"
+                  selected={auto_observe}
+                  icon={auto_observe ? "toggle-on" : "toggle-off"}
+                  onClick={() => act("toggle_observe")} />
+              )}
               <Button
                 inline
                 color="transparent"
@@ -166,6 +179,14 @@ export const Orbit = props => {
             </Flex.Item>
           </Flex>
         </Section>
+        {manager_mode && (
+          <Box mb={1}>
+            Tracking follows the manager camera&apos;s usual restrictions.
+            {show_containment
+              ? " Green: contained. Red: breached."
+              : " Blue: status unavailable until Architect level 1."}
+          </Box>
+        )}
         {antagonists.length > 0 && (
           <Section title="Ghost-Visible Antagonists">
             {sortedAntagonists.map(([name, antags]) => (
@@ -191,7 +212,7 @@ export const Orbit = props => {
             .sort(compareNumberedText)
             .map(thing => (
               <OrbitedButton
-                key={thing.name}
+                key={thing.ref}
                 color="good"
                 thing={thing} />
             ))}
@@ -203,8 +224,10 @@ export const Orbit = props => {
             .sort(compareNumberedText)
             .map(thing => (
               <OrbitedButton
-                key={thing.name}
-                color={thing.is_contained ? "green" : "red"}
+                key={thing.ref}
+                color={manager_mode
+                  ? abnormalityColor(thing, show_containment)
+                  : thing.is_contained ? "green" : "red"}
                 thing={thing} />
             ))}
         </Section>
@@ -213,19 +236,23 @@ export const Orbit = props => {
           title="Test Range"
           source={testrange}
           searchText={searchText}
+          managerMode={manager_mode}
+          showContainment={show_containment}
         />
 
-        <Section title={`Ghosts - (${ghosts.length})`}>
-          {ghosts
-            .filter(searchFor(searchText))
-            .sort(compareNumberedText)
-            .map(thing => (
-              <OrbitedButton
-                key={thing.name}
-                color="grey"
-                thing={thing} />
-            ))}
-        </Section>
+        {!manager_mode && (
+          <Section title={`Ghosts - (${ghosts.length})`}>
+            {ghosts
+              .filter(searchFor(searchText))
+              .sort(compareNumberedText)
+              .map(thing => (
+                <OrbitedButton
+                  key={thing.name}
+                  color="grey"
+                  thing={thing} />
+              ))}
+          </Section>
+        )}
 
         <BasicSection
           title="Dead"
@@ -237,13 +264,17 @@ export const Orbit = props => {
           title="NPCs"
           source={npcs}
           searchText={searchText}
+          managerMode={manager_mode}
+          showContainment={show_containment}
         />
 
-        <BasicSection
-          title="Misc"
-          source={misc}
-          searchText={searchText}
-        />
+        {!manager_mode && (
+          <BasicSection
+            title="Misc"
+            source={misc}
+            searchText={searchText}
+          />
+        )}
       </Window.Content>
     </Window>
   );

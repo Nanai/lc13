@@ -310,6 +310,81 @@
 	TEST_ASSERT(!original.can_be_revived(), "The corpse should initially be too damaged to revive")
 	TEST_ASSERT(original.revive(full_heal = TRUE), "Full healing should allow an otherwise recoverable corpse to be revived")
 
+/datum/unit_test/torso_fabricator_body_effects/Run()
+	var/mob/living/carbon/human/original = allocate(/mob/living/carbon/human)
+	var/datum/mind/agent_mind = allocate(/datum/mind)
+	agent_mind.assigned_role = "Agent"
+	agent_mind.transfer_to(original)
+	agent_mind.agent_class = "Healing"
+	GLOB.classed_up |= original
+	apply_agent_class_modifiers(original, "Healing")
+	var/datum/action/cooldown/agent_healing/healing = new
+	healing.next_use_time = world.time + 5 MINUTES
+	healing.Grant(original)
+	var/expected_cooldown = healing.next_use_time
+	new /datum/quirk/resistant(original, TRUE)
+	new /datum/quirk/skilled(original, TRUE)
+	new /datum/quirk/phobia(original, FALSE)
+	original.gain_trauma(new /datum/brain_trauma/mild/phobia("spiders"), TRAUMA_RESILIENCE_ABSOLUTE)
+	var/datum/attribute/fortitude/fortitude = original.attributes[FORTITUDE_ATTRIBUTE]
+	fortitude.level_limit = 150
+	fortitude.level = 145
+	var/obj/item/bodypart/head/head = original.get_bodypart(BODY_ZONE_HEAD)
+	head.drop_limb()
+	var/obj/machinery/body_fabricator/fabricator = allocate(/obj/machinery/body_fabricator)
+	TEST_ASSERT(fabricator.SlottedHead(head), "The severed head should be accepted")
+	GLOB.classed_up -= original
+	qdel(original)
+	fabricator.ConstructTorso(1)
+	var/mob/living/carbon/human/restored = agent_mind.current
+	TEST_ASSERT(ishuman(restored), "The brain should receive a new human body")
+	TEST_ASSERT(restored.has_quirk(/datum/quirk/resistant) && restored.has_quirk(/datum/quirk/skilled), "The new body should retain its quirks")
+	TEST_ASSERT(abs(restored.physiology.red_mod - 0.95) < 0.001, "Resistance should be restored once")
+	var/datum/attribute/fortitude/restored_fortitude = restored.attributes[FORTITUDE_ATTRIBUTE]
+	var/datum/attribute/justice/restored_justice = restored.attributes[JUSTICE_ATTRIBUTE]
+	TEST_ASSERT_EQUAL(restored_fortitude.level, 145, "Base attributes above the default cap should survive")
+	TEST_ASSERT_EQUAL(restored_fortitude.level_limit, 150, "The original attribute limit should survive")
+	TEST_ASSERT_EQUAL(restored_fortitude.level_buff, 5, "Prepared for Anything should apply once")
+	TEST_ASSERT_EQUAL(restored_justice.stat_bonus, -10, "The class modifier should apply once")
+	TEST_ASSERT(restored in GLOB.classed_up, "The selected class should remain selected")
+	var/healing_count = 0
+	for(var/datum/action/cooldown/agent_healing/action as anything in restored.actions)
+		healing_count++
+		TEST_ASSERT_EQUAL(action.next_use_time, expected_cooldown, "Class action cooldown should survive")
+	TEST_ASSERT_EQUAL(healing_count, 1, "The class action should be restored once")
+	var/phobia_count = 0
+	for(var/datum/brain_trauma/mild/phobia/phobia in restored.get_traumas())
+		if(phobia.phobia_type == "spiders")
+			phobia_count++
+	TEST_ASSERT_EQUAL(phobia_count, 1, "The brain's existing phobia must not be duplicated")
+	for(var/zone in list(BODY_ZONE_R_ARM, BODY_ZONE_L_ARM, BODY_ZONE_R_LEG, BODY_ZONE_L_LEG))
+		TEST_ASSERT(!restored.get_bodypart(zone), "The fabricator should still produce a limbless torso")
+	GLOB.classed_up -= restored
+	qdel(restored)
+
+/datum/unit_test/torso_fabricator_department/Run()
+	var/mob/living/carbon/human/original = allocate(/mob/living/carbon/human)
+	var/datum/mind/agent_mind = allocate(/datum/mind)
+	agent_mind.assigned_role = "Agent"
+	agent_mind.transfer_to(original)
+	var/obj/item/organ/brain/brain = original.getorganslot(ORGAN_SLOT_BRAIN)
+	brain.facility_department = "Welfare"
+	apply_agent_department_trait(original, brain.facility_department)
+	new /datum/quirk/resistant(original, TRUE)
+	var/expected_red_mod = original.physiology.red_mod
+	var/obj/machinery/body_fabricator/fabricator = allocate(/obj/machinery/body_fabricator)
+	for(var/iteration in 1 to 2)
+		brain.Remove(original)
+		TEST_ASSERT(fabricator.SlottedBrain(brain), "The removed brain should be accepted")
+		qdel(original)
+		fabricator.ConstructTorso(1)
+		original = agent_mind.current
+		TEST_ASSERT(ishuman(original), "The brain should receive a new human body")
+		TEST_ASSERT(original.has_quirk(/datum/quirk/resistant), "The quirk should survive repeated reconstructions")
+		TEST_ASSERT(abs(original.physiology.red_mod - expected_red_mod) < 0.001, "Department and quirk resistance should apply once in the original order")
+		brain = original.getorganslot(ORGAN_SLOT_BRAIN)
+	qdel(original)
+
 /datum/unit_test/comfort_sanity/Run()
 	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human)
 	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human)

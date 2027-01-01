@@ -38,6 +38,7 @@
 #define UNIT_TEST_SKIPPED 2
 
 #include "abno_code.dm"
+#include "abno_swap.dm"
 #include "anchored_mobs.dm"
 #include "bespoke_id.dm"
 #include "binary_insert.dm"
@@ -57,6 +58,7 @@
 #include "injectors.dm"
 #include "keybinding_init.dm"
 #include "machine_disassembly.dm"
+#include "manager_camera.dm"
 #include "medical_wounds.dm"
 #include "merge_type.dm"
 #include "metabolizing.dm"
@@ -83,6 +85,7 @@
 #include "species_whitelists.dm"
 #include "stomach.dm"
 #include "subsystem_init.dm"
+#include "suppression_automatic.dm"
 #include "surgeries.dm"
 #include "teleporters.dm"
 #include "timer_sanity.dm"

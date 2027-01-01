@@ -397,7 +397,7 @@
 /datum/facility_upgrade/specialization/architect
 	cost = 1
 	name = UPGRADE_ARCHITECT_1
-	info = " - The Manager gets notified when an Abnormality breaches containment."
+	info = " - The Manager gets notified when an Abnormality breaches containment.<br> - The camera directory displays Abnormality containment status."
 
 /datum/facility_upgrade/specialization/architect/Upgrade()
 	RegisterSignal(SSdcs, COMSIG_GLOB_ABNORMALITY_BREACH, PROC_REF(OnAbnoBreach))

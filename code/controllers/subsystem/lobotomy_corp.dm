@@ -123,6 +123,10 @@ SUBSYSTEM_DEF(lobotomy_corp)
 	// Should start as FALSE, then after the amount of time specified in the above var, set to TRUE if there's no Manager, then after a Manager spawns, set to FALSE again.
 	var/core_selection_restriction_lifted = FALSE
 
+	/// Pending automatic post-Midnight suppression and its timer.
+	var/automatic_extra_core_type
+	var/automatic_extra_core_timer
+
 /datum/controller/subsystem/lobotomy_corp/Initialize(timeofday)
 	if(SSmaptype.maptype in SSmaptype.combatmaps) // sleep
 		flags |= SS_NO_FIRE
@@ -237,6 +241,54 @@ SUBSYSTEM_DEF(lobotomy_corp)
 	if(announce)
 		priority_announce("Core Suppression hasn't been chosen in 5 minutes window and have been disabled for this shift.", \
 						"Core Suppression", sound = 'sound/machines/dun_don_alert.ogg')
+
+/// Uses the same living-player criteria as the normal core selection override.
+/datum/controller/subsystem/lobotomy_corp/proc/HasCoreSupervisor()
+	for(var/mob/living/carbon/human/person in GLOB.player_list)
+		if(person.stat != DEAD && (person.mind?.assigned_role in list("Manager", "Sephirah")))
+			return TRUE
+	return FALSE
+
+/datum/controller/subsystem/lobotomy_corp/proc/QueueAutomaticExtraCore(datum/suppression/core_type)
+	if(BlitzActive() || SSmaptype.maptype == "Branch 12" || HasCoreSupervisor())
+		return FALSE
+	if(initial(core_type.name) in completed_challenges)
+		return FALSE
+	if(automatic_extra_core_type == core_type)
+		return FALSE
+	if(automatic_extra_core_timer)
+		deltimer(automatic_extra_core_timer)
+	automatic_extra_core_type = core_type
+	automatic_extra_core_timer = addtimer(CALLBACK(src, PROC_REF(StartAutomaticExtraCore)), 5 MINUTES, TIMER_STOPPABLE)
+	priority_announce("No Manager or Sephirah is present. [initial(core_type.name)] will begin automatically in five minutes unless one arrives.", \
+		"Automatic Core Suppression", sound = 'sound/machines/dun_don_alert.ogg')
+	return TRUE
+
+/datum/controller/subsystem/lobotomy_corp/proc/StartAutomaticExtraCore(waiting = FALSE)
+	automatic_extra_core_timer = null
+	var/datum/suppression/core_type = automatic_extra_core_type
+	if(!core_type)
+		return
+	if(BlitzActive() || SSmaptype.maptype == "Branch 12" || HasCoreSupervisor())
+		automatic_extra_core_type = null
+		priority_announce("The automatic [initial(core_type.name)] suppression has been cancelled.", "Automatic Core Suppression")
+		return
+	if((initial(core_type.name) in completed_challenges) || istype(core_suppression, core_type))
+		automatic_extra_core_type = null
+		return
+	if(istype(core_suppression))
+		if(!waiting)
+			priority_announce("[initial(core_type.name)] will begin after the current suppression ends.", "Automatic Core Suppression")
+		automatic_extra_core_timer = addtimer(CALLBACK(src, PROC_REF(StartAutomaticExtraCore), TRUE), 30 SECONDS, TIMER_STOPPABLE)
+		return
+	automatic_extra_core_type = null
+	available_core_suppressions = list()
+	for(var/obj/machinery/computer/abnormality_auxiliary/console in GLOB.lobotomy_devices)
+		console.selected_core_type = null
+		console.update_static_data_for_all_viewers()
+	core_suppression = new core_type
+	core_suppression.legitimate = TRUE
+	core_suppression.Run()
 
 /datum/controller/subsystem/lobotomy_corp/proc/NewAbnormality(datum/abnormality/new_abno)
 	if(!istype(new_abno))

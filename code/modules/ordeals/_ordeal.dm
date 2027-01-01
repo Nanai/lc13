@@ -100,6 +100,9 @@
 	if(level == 9)	//You get an A rating if you beat white ordeals
 		SSticker.rating_achieved = "A"
 
+	if(level == 4)
+		SSlobotomy_corp.QueueAutomaticExtraCore(/datum/suppression/extraction)
+
 	/// If it was a midnight and we got to it before time limit
 	if(level == 4 && start_time <= (CONFIG_GET(number/suppression_time_limit)))
 		// Extra cores, and announced!
